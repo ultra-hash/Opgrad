@@ -1,0 +1,75 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import prisma from "@/lib/db";
+
+const updateSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+  description: z.string().max(1000).optional(),
+  icon: z.string().max(50).optional(),
+  leadId: z.string().uuid().nullable().optional(),
+  status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
+});
+
+export async function GET(
+  _req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const project = await prisma.project.findUnique({
+      where: { id: params.id },
+      include: {
+        lead: { select: { name: true, avatarUrl: true } },
+        members: { include: { user: { select: { name: true, email: true } } } },
+        issues: {
+          include: {
+            assignee: { select: { name: true } },
+            _count: { select: { subtasks: true, comments: true } },
+          },
+        },
+        _count: { select: { issues: true, members: true } },
+      },
+    });
+
+    if (!project) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    return NextResponse.json(project);
+  } catch {
+    return NextResponse.json({ error: "Failed to fetch project" }, { status: 500 });
+  }
+}
+
+export async function PUT(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const body = await req.json();
+    const parsed = updateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
+    }
+
+    const project = await prisma.project.update({
+      where: { id: params.id },
+      data: parsed.data,
+    });
+
+    return NextResponse.json(project);
+  } catch {
+    return NextResponse.json({ error: "Failed to update project" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    await prisma.project.delete({ where: { id: params.id } });
+    return NextResponse.json({ success: true });
+  } catch {
+    return NextResponse.json({ error: "Failed to delete project" }, { status: 500 });
+  }
+}
