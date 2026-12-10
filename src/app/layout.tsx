@@ -3,13 +3,12 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "OpenJira — Smarter Project Management",
-    template: "%s | OpenJira",
+    default: "Karya — Smarter Project Management",
+    template: "%s | Karya",
   },
   description:
-    "An open-source Jira alternative with a better user experience. Manage projects, track issues, and collaborate with your team.",
+    "An open-source project management tool with a better user experience. Manage projects, track issues, and collaborate with your team.",
   keywords: [
-    "jira",
     "project management",
     "issue tracking",
     "agile",
@@ -17,11 +16,11 @@ export const metadata: Metadata = {
     "kanban",
     "open source",
   ],
-  authors: [{ name: "OpenJira Contributors" }],
+  authors: [{ name: "Karya Contributors" }],
   openGraph: {
-    title: "OpenJira — Smarter Project Management",
+    title: "Karya — Smarter Project Management",
     description:
-      "An open-source Jira alternative with a better user experience.",
+      "An open-source project management tool with a better user experience.",
     type: "website",
   },
 };

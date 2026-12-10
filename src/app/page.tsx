@@ -92,7 +92,7 @@ export default async function Home() {
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
           Welcome to{" "}
           <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            OpenJira
+            Karya
           </span>
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">

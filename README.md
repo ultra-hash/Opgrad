@@ -1,6 +1,6 @@
-# 🚀 OpenJira
+# 🚀 Karya
 
-An open-source Jira alternative built with **Next.js 15** — smarter project management with a better user experience.
+An open-source project management tool built with **Next.js 15** — smarter project management with a better user experience.
 
 ## ✨ Features
 
@@ -68,14 +68,14 @@ Visit [http://localhost:3000](http://localhost:3000)
 
 | Email | Password | Role |
 |-------|----------|------|
-| admin@openjira.dev | password | Admin |
-| dev@openjira.dev | password | Member |
-| designer@openjira.dev | password | Member |
+| admin@karya.dev | password | Admin |
+| dev@karya.dev | password | Member |
+| designer@karya.dev | password | Member |
 
 ## 📁 Project Structure
 
 ```
-openjira/
+karya/
 ├── prisma/
 │   ├── schema.prisma       # Database schema
 │   └── seed.ts             # Demo data
@@ -166,4 +166,4 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ---
 
-Built with ❤️ by the OpenJira community
+Built with ❤️ by the Karya community

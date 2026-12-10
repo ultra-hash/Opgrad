@@ -1,4 +1,4 @@
-// OpenJira — Project Management Database Schema
+// Karya — Project Management Database Schema
 //
 // Core entities: Project → Issue (subtasks, stories, bugs, tasks, epics)
 // Supporting: Users, Comments, Labels, Sprints, Boards, Workflows
@@ -117,7 +117,7 @@ model ProjectMember {
   @@index([userId])
 }
 
-// ─── Issue (Jira ticket) ─────────────────────────────────────────────────────
+// ─── Issue (ticket) ──────────────────────────────────────────────────────────
 
 model Issue {
   id        String   @id @default(uuid())
@@ -147,7 +147,7 @@ model Issue {
   labels       String[]
   storyPoints  Int?
   estimate     Int?         // original estimate in minutes
-  originalEstimate String?  // Jira-style remaining
+  originalEstimate String?  // remaining estimate
   timeSpent    Int?         // total time spent in minutes
   dueDate      DateTime?
 

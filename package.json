@@ -1,8 +1,8 @@
 {
-  "name": "openjira",
+  "name": "karya",
   "version": "0.1.0",
   "private": true,
-  "description": "An open-source Jira clone built with Next.js 15 — smarter project management with better UX",
+  "description": "An open-source project management platform built with Next.js 15 — smarter project management with better UX",
   "license": "MIT",
   "scripts": {
     "dev": "next dev",

@@ -1,13 +1,13 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: openjira-db
+    container_name: karya-db
     restart: unless-stopped
     env_file: .env
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: openjira
+      POSTGRES_DB: karya
     ports:
       - "5432:5432"
     volumes:
@@ -23,7 +23,7 @@ services:
     build:
       context: "."
       dockerfile: "Dockerfile"
-    container_name: openjira-app
+    container_name: karya-app
     restart: unless-stopped
     ports:
       - "3000:3000"

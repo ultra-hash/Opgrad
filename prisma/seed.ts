@@ -4,15 +4,15 @@ import { randomUUID } from "crypto";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding OpenJira database...");
+  console.log("Seeding Karya database...");
 
   // ─── Users ───────────────────────────────────────────────────────────────
   const admin = await prisma.user.upsert({
-    where: { email: "admin@openjira.dev" },
+    where: { email: "admin@karya.dev" },
     update: {},
     create: {
       id: randomUUID(),
-      email: "admin@openjira.dev",
+      email: "admin@karya.dev",
       name: "Admin User",
       role: "ADMIN",
       password: "hashed_admin_password", // In production, hash with bcrypt
@@ -20,11 +20,11 @@ async function main() {
   });
 
   const developer = await prisma.user.upsert({
-    where: { email: "dev@openjira.dev" },
+    where: { email: "dev@karya.dev" },
     update: {},
     create: {
       id: randomUUID(),
-      email: "dev@openjira.dev",
+      email: "dev@karya.dev",
       name: "Dev User",
       role: "MEMBER",
       password: "hashed_dev_password",
@@ -32,11 +32,11 @@ async function main() {
   });
 
   const designer = await prisma.user.upsert({
-    where: { email: "designer@openjira.dev" },
+    where: { email: "designer@karya.dev" },
     update: {},
     create: {
       id: randomUUID(),
-      email: "designer@openjira.dev",
+      email: "designer@karya.dev",
       name: "Designer User",
       role: "MEMBER",
       password: "hashed_designer_password",
@@ -50,8 +50,8 @@ async function main() {
     create: {
       id: randomUUID(),
       key: "DEMO",
-      name: "OpenJira Demo",
-      description: "A demo project showcasing OpenJira features.",
+      name: "Karya Demo",
+      description: "A demo project showcasing Karya features.",
       icon: "🚀",
       leadId: admin.id,
     },
@@ -217,7 +217,7 @@ async function main() {
     data: {
       issueId: issueIds.get("DEMO-1")!,
       userId: admin.id,
-      body: "This is the main epic for our platform. Let's make OpenJira even better than the original!",
+      body: "This is the main epic for our platform. Let's make Karya even better than the original!",
     },
   });
 
@@ -231,9 +231,9 @@ async function main() {
 
   console.log(`✅ Seeded ${issues.length} issues, 1 sprint, 2 comments`);
   console.log("🔑 Demo credentials:");
-  console.log("   admin@openjira.dev / password");
-  console.log("   dev@openjira.dev / password");
-  console.log("   designer@openjira.dev / password");
+  console.log("   admin@karya.dev / password");
+  console.log("   dev@karya.dev / password");
+  console.log("   designer@karya.dev / password");
   console.log("Seeding complete.");
 }
 
