@@ -73,9 +73,27 @@ model User {
   sprintsCreated    Sprint[]         @relation("SprintCreator")
   projectsLead      Project[]        @relation("ProjectLead")
   attachments       Attachment[]
+  sessions          Session[]
+  issueHistory      IssueHistory[]
 
   @@index([email])
   @@index([role])
+}
+
+// ─── Session ──────────────────────────────────────────────────────────────
+
+model Session {
+  id        String   @id @default(uuid())
+  // SHA-256 hash of the session token stored in the httpOnly cookie
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 // ─── Project ─────────────────────────────────────────────────────────────────
@@ -178,14 +196,20 @@ model Comment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  issueId   String
-  userId    String
-  body      String
+  issueId  String
+  userId   String
+  body     String
+
+  // Reply chain (self-relation)
+  parentCommentId String?
+  parentComment    Comment?  @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies          Comment[] @relation("CommentReplies")
 
   issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([issueId])
+  @@index([parentCommentId])
 }
 
 // ─── Attachment ──────────────────────────────────────────────────────────────
@@ -295,6 +319,7 @@ model IssueHistory {
   newValue  String?
 
   issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([issueId])
   @@index([createdAt])

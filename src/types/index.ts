@@ -66,6 +66,7 @@ export type UpdateIssueInput = z.infer<typeof updateIssueSchema>;
 export const createCommentSchema = z.object({
   issueId: z.uuid(),
   body: z.string().min(1, "Comment is required").max(10000),
+  parentCommentId: z.uuid().optional(),
 });
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
@@ -79,3 +80,22 @@ export const createSprintSchema = z.object({
   goal: z.string().max(500).optional(),
 });
 export type CreateSprintInput = z.infer<typeof createSprintSchema>;
+
+
+// --- Auth -------------------------------------------------------------------
+
+export const loginSchema = z.object({
+  email: z.email("Invalid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const registerSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100),
+  email: z.email("Invalid email address"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(100),
+});
+export type RegisterInput = z.infer<typeof registerSchema>;

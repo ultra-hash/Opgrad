@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { randomUUID } from "crypto";
+import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -10,40 +11,43 @@ const prisma = new PrismaClient({
 async function main() {
   console.log("Seeding Opgrad database...");
 
+  // All demo accounts use the password "password" (scrypt-hashed)
+  const demoPassword = await hashPassword("password");
+
   // ─── Users ───────────────────────────────────────────────────────────────
   const admin = await prisma.user.upsert({
     where: { email: "admin@opgrad.dev" },
-    update: {},
+    update: { password: demoPassword },
     create: {
       id: randomUUID(),
       email: "admin@opgrad.dev",
       name: "Admin User",
       role: "ADMIN",
-      password: "hashed_admin_password", // In production, hash with bcrypt
+      password: demoPassword,
     },
   });
 
   const developer = await prisma.user.upsert({
     where: { email: "dev@opgrad.dev" },
-    update: {},
+    update: { password: demoPassword },
     create: {
       id: randomUUID(),
       email: "dev@opgrad.dev",
       name: "Dev User",
       role: "MEMBER",
-      password: "hashed_dev_password",
+      password: demoPassword,
     },
   });
 
   const designer = await prisma.user.upsert({
     where: { email: "designer@opgrad.dev" },
-    update: {},
+    update: { password: demoPassword },
     create: {
       id: randomUUID(),
       email: "designer@opgrad.dev",
       name: "Designer User",
       role: "MEMBER",
-      password: "hashed_designer_password",
+      password: demoPassword,
     },
   });
 
