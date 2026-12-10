@@ -160,7 +160,7 @@ test.describe("Groups", () => {
 
       try {
         await uiLogin(page);
-        await page.goto("/project/DEMO");
+        await page.goto("/project/DEMO/settings");
 
         // The seeded default group is visible with its members
         const card = page.getByTestId("group-Opgrad Demo Team");
@@ -190,7 +190,7 @@ test.describe("Groups", () => {
     });
 
     test("anonymous visitors see groups read-only", async ({ page }) => {
-      await page.goto("/project/DEMO");
+      await page.goto("/project/DEMO/settings");
       await expect(page.getByTestId("group-Opgrad Demo Team")).toBeVisible();
       await expect(
         page.getByLabel("Add member to Opgrad Demo Team")

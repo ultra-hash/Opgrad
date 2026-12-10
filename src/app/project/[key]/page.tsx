@@ -12,7 +12,6 @@ import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
 import { SprintsPanel } from "@/components/sprints-panel";
-import { GroupsPanel } from "@/components/groups-panel";
 import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
@@ -42,14 +41,6 @@ export default async function ProjectPage({ params }: PageProps) {
       sprints: {
         orderBy: { createdAt: "desc" },
         include: { _count: { select: { issues: true } } },
-      },
-      groups: {
-        orderBy: { createdAt: "asc" },
-        include: {
-          members: {
-            include: { user: { select: { id: true, name: true } } },
-          },
-        },
       },
       _count: { select: { issues: true } },
     },
@@ -109,7 +100,13 @@ export default async function ProjectPage({ params }: PageProps) {
               {project.key} · {project._count.issues} issues
             </span>
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <Link
+              href={`/project/${project.key}/settings`}
+              className="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+            >
+              ⚙️ Settings
+            </Link>
             <DeleteButton
               endpoint={`/api/projects/${project.id}`}
               confirmMessage={`Delete project "${project.name}" (${project.key})?\n\nThis permanently deletes the project and all of its ${project._count.issues} issues, sprints, and boards. This cannot be undone.`}
@@ -299,22 +296,6 @@ export default async function ProjectPage({ params }: PageProps) {
               goal: sprint.goal,
               issueCount: sprint._count.issues,
             }))}
-            canEdit={!!currentUser}
-          />
-
-          {/* Groups */}
-          <GroupsPanel
-            groups={project.groups.map((group) => ({
-              id: group.id,
-              name: group.name,
-              description: group.description,
-              isDefault: group.isDefault,
-              members: group.members.map((m) => ({
-                id: m.user.id,
-                name: m.user.name,
-              })),
-            }))}
-            users={users}
             canEdit={!!currentUser}
           />
         </aside>

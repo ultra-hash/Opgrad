@@ -5,8 +5,8 @@ import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(200).optional(),
-  description: z.string().max(1000).optional(),
-  icon: z.string().max(50).optional(),
+  description: z.string().max(1000).nullable().optional(),
+  icon: z.string().max(50).nullable().optional(),
   leadId: z.uuid().nullable().optional(),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
 });
