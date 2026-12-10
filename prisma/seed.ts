@@ -75,6 +75,28 @@ async function main() {
     skipDuplicates: true,
   });
 
+  // Default group — every project gets one when it is created
+  let group = await prisma.group.findFirst({
+    where: { projectId: project.id, isDefault: true },
+  });
+  if (!group) {
+    group = await prisma.group.create({
+      data: {
+        projectId: project.id,
+        name: `${project.name} Team`,
+        description: "Default group for the project.",
+        isDefault: true,
+      },
+    });
+  }
+  await prisma.groupMember.createMany({
+    data: [admin.id, developer.id, designer.id].map((userId) => ({
+      groupId: group!.id,
+      userId,
+    })),
+    skipDuplicates: true,
+  });
+
   // ─── Issues ──────────────────────────────────────────────────────────────
   const issues = [
     {

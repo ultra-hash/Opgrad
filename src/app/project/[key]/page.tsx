@@ -12,6 +12,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
 import { SprintsPanel } from "@/components/sprints-panel";
+import { GroupsPanel } from "@/components/groups-panel";
 import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
@@ -41,6 +42,14 @@ export default async function ProjectPage({ params }: PageProps) {
       sprints: {
         orderBy: { createdAt: "desc" },
         include: { _count: { select: { issues: true } } },
+      },
+      groups: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          members: {
+            include: { user: { select: { id: true, name: true } } },
+          },
+        },
       },
       _count: { select: { issues: true } },
     },
@@ -290,6 +299,22 @@ export default async function ProjectPage({ params }: PageProps) {
               goal: sprint.goal,
               issueCount: sprint._count.issues,
             }))}
+            canEdit={!!currentUser}
+          />
+
+          {/* Groups */}
+          <GroupsPanel
+            groups={project.groups.map((group) => ({
+              id: group.id,
+              name: group.name,
+              description: group.description,
+              isDefault: group.isDefault,
+              members: group.members.map((m) => ({
+                id: m.user.id,
+                name: m.user.name,
+              })),
+            }))}
+            users={users}
             canEdit={!!currentUser}
           />
         </aside>

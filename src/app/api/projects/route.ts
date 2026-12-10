@@ -37,9 +37,30 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
 
-    const project = await prisma.project.create({
-      data: parsed.data,
-      include: { _count: { select: { issues: true } } },
+    const project = await prisma.$transaction(async (tx) => {
+      const created = await tx.project.create({
+        data: parsed.data,
+      });
+      // Every project gets its own default group
+      await tx.group.create({
+        data: {
+          projectId: created.id,
+          name: `${created.name} Team`,
+          isDefault: true,
+          ...(parsed.data.leadId && {
+            members: { create: { userId: parsed.data.leadId } },
+          }),
+        },
+      });
+      return tx.project.findUniqueOrThrow({
+        where: { id: created.id },
+        include: {
+          _count: { select: { issues: true } },
+          groups: {
+            include: { _count: { select: { members: true } } },
+          },
+        },
+      });
     });
 
     return NextResponse.json(project, { status: 201 });
