@@ -7,6 +7,7 @@ import {
   TypeIcon,
   PriorityDot,
 } from "@/components/issue-badges";
+import { DeleteButton } from "@/components/delete-button";
 
 // ─── Home Page ───────────────────────────────────────────────────────────────
 
@@ -35,11 +36,15 @@ export default async function Home() {
 
   function ProjectCard({ project }: { project: (typeof projects)[0] }) {
     return (
-      <Link
-        href={`/project/${project.key}`}
-        className="group block rounded-lg border bg-card p-5 transition-all hover:border-primary/50 hover:shadow-md"
-      >
-        <div className="flex items-start justify-between">
+      <div className="group relative rounded-lg border bg-card p-5 transition-all hover:border-primary/50 hover:shadow-md">
+        {/* Stretched link: keeps whole-card navigation without nesting a button inside <a> */}
+        <Link
+          href={`/project/${project.key}`}
+          className="absolute inset-0"
+          aria-label={project.name}
+        />
+
+        <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
             <span className="text-2xl">{project.icon || "📁"}</span>
             <div>
@@ -50,6 +55,17 @@ export default async function Home() {
                 {project.key}
               </span>
             </div>
+          </div>
+
+          <div className="relative z-10 shrink-0">
+            <DeleteButton
+              endpoint={`/api/projects/${project.id}`}
+              confirmMessage={`Delete project "${project.name}" (${project.key}) and all of its ${project._count.issues} issues? This cannot be undone.`}
+              label={`Delete ${project.name}`}
+              className="rounded p-1 text-sm text-muted-foreground opacity-0 transition-all hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 disabled:opacity-50 group-hover:opacity-100 dark:hover:bg-red-900/20"
+            >
+              🗑
+            </DeleteButton>
           </div>
         </div>
 
@@ -86,7 +102,7 @@ export default async function Home() {
             </span>
           )}
         </div>
-      </Link>
+      </div>
     );
   }
 
@@ -156,6 +172,9 @@ export default async function Home() {
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Assignee</th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Updated</th>
+                  <th className="px-4 py-3">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -195,6 +214,16 @@ export default async function Home() {
                     </td>
                     <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
                       {formatDate(issue.updatedAt)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <DeleteButton
+                        endpoint={`/api/issues/${issue.displayId}`}
+                        confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
+                        label={`Delete ${issue.displayId}`}
+                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                      >
+                        🗑
+                      </DeleteButton>
                     </td>
                   </tr>
                 ))}
