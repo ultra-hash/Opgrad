@@ -29,55 +29,58 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
 
   return (
     <div data-testid={`tree-row-${node.displayId}`} data-depth={depth}>
-      <div
-        className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/30"
-        style={{ paddingLeft: 8 + depth * 24 }}
-      >
-        {hasChildren ? (
-          <button
-            type="button"
-            aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${node.displayId}`}
-            onClick={() =>
-              onToggle((prev) => {
-                const next = new Set(prev);
-                if (next.has(node.id)) {
-                  next.delete(node.id);
-                } else {
-                  next.add(node.id);
-                }
-                return next;
-              })
-            }
-            className="w-4 shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground"
+      <div className="flex items-stretch">
+        {/* Vertical guide lines, one per ancestor level */}
+        {Array.from({ length: depth }).map((_, i) => (
+          <span key={i} aria-hidden="true" className="w-6 shrink-0 border-l" />
+        ))}
+        <div className="flex flex-1 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/30">
+          {hasChildren ? (
+            <button
+              type="button"
+              aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${node.displayId}`}
+              onClick={() =>
+                onToggle((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(node.id)) {
+                    next.delete(node.id);
+                  } else {
+                    next.add(node.id);
+                  }
+                  return next;
+                })
+              }
+              className="w-4 shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {isCollapsed ? "▸" : "▾"}
+            </button>
+          ) : (
+            <span className="w-4 shrink-0" />
+          )}
+          <TypeIcon type={node.type} />
+          <Link
+            href={`/issue/${node.displayId}`}
+            className="shrink-0 font-mono text-xs text-muted-foreground hover:text-primary"
           >
-            {isCollapsed ? "▸" : "▾"}
-          </button>
-        ) : (
-          <span className="w-4 shrink-0" />
-        )}
-        <TypeIcon type={node.type} />
-        <Link
-          href={`/issue/${node.displayId}`}
-          className="shrink-0 font-mono text-xs text-muted-foreground hover:text-primary"
-        >
-          {node.displayId}
-        </Link>
-        <Link href={`/issue/${node.displayId}`} className="flex-1 truncate text-sm font-medium hover:text-primary">
-          {node.title}
-        </Link>
-        <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
-          <PriorityDot priority={node.priority} />
-          <span className="text-xs text-muted-foreground">{node.priority}</span>
-        </span>
-        <span className="hidden w-28 shrink-0 truncate text-xs text-muted-foreground md:inline">
-          {node.assigneeName ?? ""}
-        </span>
-        <StatusSelect
-          displayId={node.displayId}
-          status={node.status}
-          canEdit={canEdit}
-          className="w-32 rounded-md border bg-background px-1.5 py-1 text-xs"
-        />
+            {node.displayId}
+          </Link>
+          <Link href={`/issue/${node.displayId}`} className="flex-1 truncate text-sm font-medium hover:text-primary">
+            {node.title}
+          </Link>
+          <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
+            <PriorityDot priority={node.priority} />
+            <span className="text-xs text-muted-foreground">{node.priority}</span>
+          </span>
+          <span className="hidden w-28 shrink-0 truncate text-xs text-muted-foreground md:inline">
+            {node.assigneeName ?? ""}
+          </span>
+          <StatusSelect
+            displayId={node.displayId}
+            status={node.status}
+            canEdit={canEdit}
+            className="w-32 rounded-md border bg-background px-1.5 py-1 text-xs"
+          />
+        </div>
       </div>
       {!isCollapsed &&
         node.children.map((child) => (

@@ -19,6 +19,7 @@ interface SubtaskNode {
   id: string;
   displayId: string;
   title: string;
+  type: string;
   status: string;
   assigneeName: string | null;
   children: SubtaskNode[];
@@ -26,35 +27,37 @@ interface SubtaskNode {
 
 function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?: number }) {
   return (
-    <ul className={depth === 0 ? "rounded-lg border" : "border-l"} style={depth > 0 ? { marginLeft: 16 } : undefined}>
+    <ul className={depth === 0 ? "divide-y rounded-lg border" : undefined}>
       {nodes.map((node) => (
-        <li
-          key={node.id}
-          className="flex items-center gap-3 border-b px-4 py-2.5 text-sm last:border-b-0 hover:bg-muted/30"
-          data-testid={`subtask-row-${node.displayId}`}
-          data-depth={depth}
-        >
-          <span className="font-mono text-xs text-muted-foreground">{node.displayId}</span>
-          <Link href={`/issue/${node.displayId}`} className="flex-1 hover:text-primary">
-            {node.title}
-          </Link>
-          {node.assigneeName && (
-            <span className="hidden text-xs text-muted-foreground sm:inline">
-              {node.assigneeName}
-            </span>
+        <li key={node.id}>
+          <div className="flex items-stretch">
+            {/* Vertical guide lines, one per ancestor level */}
+            {Array.from({ length: depth }).map((_, i) => (
+              <span key={i} aria-hidden="true" className="w-6 shrink-0 border-l" />
+            ))}
+            <div
+              className="flex flex-1 items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30"
+              data-testid={`subtask-row-${node.displayId}`}
+              data-depth={depth}
+            >
+              <span className="font-mono text-xs text-muted-foreground">{node.displayId}</span>
+              <TypeIcon type={node.type} />
+              <Link href={`/issue/${node.displayId}`} className="flex-1 hover:text-primary">
+                {node.title}
+              </Link>
+              {node.assigneeName && (
+                <span className="hidden text-xs text-muted-foreground sm:inline">
+                  {node.assigneeName}
+                </span>
+              )}
+              <StatusBadge status={node.status} />
+            </div>
+          </div>
+          {node.children.length > 0 && (
+            <SubtaskTree nodes={node.children} depth={depth + 1} />
           )}
-          <StatusBadge status={node.status} />
         </li>
       ))}
-      {nodes.flatMap((node) =>
-        node.children.length > 0
-          ? [
-              <li key={`${node.id}-children`} className="list-none border-b last:border-b-0">
-                <SubtaskTree nodes={node.children} depth={depth + 1} />
-              </li>,
-            ]
-          : []
-      )}
     </ul>
   );
 }
@@ -133,6 +136,7 @@ export default async function IssuePage({ params }: PageProps) {
       id: true,
       displayId: true,
       title: true,
+      type: true,
       status: true,
       parentIssueId: true,
       assignee: { select: { name: true } },
@@ -145,6 +149,7 @@ export default async function IssuePage({ params }: PageProps) {
       id: row.id,
       displayId: row.displayId,
       title: row.title,
+      type: row.type,
       status: row.status,
       assigneeName: row.assignee?.name ?? null,
       children: [],
