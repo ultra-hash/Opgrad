@@ -75,11 +75,21 @@ export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 export const createSprintSchema = z.object({
   projectId: z.uuid(),
   name: z.string().min(1, "Sprint name is required").max(100),
-  startDate: z.iso.datetime().optional(),
-  endDate: z.iso.datetime().optional(),
+  status: z.enum(["PLANNING", "ACTIVE", "COMPLETED", "CANCELLED"]).optional(),
+  startDate: z.iso.date().optional(),
+  endDate: z.iso.date().optional(),
   goal: z.string().max(500).optional(),
 });
 export type CreateSprintInput = z.infer<typeof createSprintSchema>;
+
+export const updateSprintSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  status: z.enum(["PLANNING", "ACTIVE", "COMPLETED", "CANCELLED"]).optional(),
+  startDate: z.iso.date().nullable().optional(),
+  endDate: z.iso.date().nullable().optional(),
+  goal: z.string().max(500).nullable().optional(),
+});
+export type UpdateSprintInput = z.infer<typeof updateSprintSchema>;
 
 
 // --- Auth -------------------------------------------------------------------

@@ -11,6 +11,7 @@ import {
 import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
+import { SprintsPanel } from "@/components/sprints-panel";
 import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
@@ -277,34 +278,19 @@ export default async function ProjectPage({ params }: PageProps) {
           </div>
 
           {/* Sprints */}
-          <div className="rounded-lg border bg-card p-4">
-            <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Sprints</h3>
-            {project.sprints.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No sprints yet</p>
-            ) : (
-              <ul className="space-y-2">
-                {project.sprints.map((sprint) => (
-                  <li key={sprint.id} className="text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium">{sprint.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {sprint._count.issues} issues
-                      </span>
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                      <span>{sprint.status.replace(/_/g, " ").toLowerCase()}</span>
-                      {sprint.startDate && (
-                        <span>
-                          {formatDate(sprint.startDate)}
-                          {sprint.endDate ? ` → ${formatDate(sprint.endDate)}` : ""}
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <SprintsPanel
+            projectId={project.id}
+            sprints={project.sprints.map((sprint) => ({
+              id: sprint.id,
+              name: sprint.name,
+              status: sprint.status,
+              startDate: sprint.startDate ? sprint.startDate.toISOString() : null,
+              endDate: sprint.endDate ? sprint.endDate.toISOString() : null,
+              goal: sprint.goal,
+              issueCount: sprint._count.issues,
+            }))}
+            canEdit={!!currentUser}
+          />
         </aside>
       </div>
     </div>
