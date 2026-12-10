@@ -1,66 +1,11 @@
+import Link from "next/link";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
-
-// ─── Reusable Issue Status Badge ─────────────────────────────────────────────
-
-function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    BACKLOG: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
-    TO_DO: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-    IN_PROGRESS:
-      "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
-    IN_REVIEW:
-      "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
-    DONE: "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
-    CLOSED: "bg-gray-200 text-gray-500 dark:bg-gray-600 dark:text-gray-400",
-  };
-
-  return (
-    <span
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${styles[status] || "bg-gray-100 text-gray-700"}`}
-    >
-      {status.replace(/_/g, " ")}
-    </span>
-  );
-}
-
-// ─── Reusable Issue Type Icon ────────────────────────────────────────────────
-
-function TypeIcon({ type }: { type: string }) {
-  const icons: Record<string, { emoji: string; label: string }> = {
-    EPIC: { emoji: "🔷", label: "Epic" },
-    STORY: { emoji: "📖", label: "Story" },
-    TASK: { emoji: "📋", label: "Task" },
-    BUG: { emoji: "🐛", label: "Bug" },
-    SUBTASK: { emoji: "📌", label: "Sub-task" },
-  };
-
-  const { emoji, label } = icons[type] || icons.TASK;
-
-  return (
-    <span
-      className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-      title={label}
-    >
-      {emoji}
-      <span className="hidden sm:inline">{label}</span>
-    </span>
-  );
-}
-
-// ─── Priority Dot ────────────────────────────────────────────────────────────
-
-function PriorityDot({ priority }: { priority: string }) {
-  const colors: Record<string, string> = {
-    BLOCKER: "bg-red-600",
-    CRITICAL: "bg-orange-500",
-    HIGH: "bg-yellow-500",
-    MEDIUM: "bg-blue-400",
-    LOW: "bg-green-400",
-  };
-
-  return <span className={`inline-block h-2.5 w-2.5 rounded-full ${colors[priority] || "bg-gray-400"}`} title={priority} />;
-}
+import {
+  StatusBadge,
+  TypeIcon,
+  PriorityDot,
+} from "@/components/issue-badges";
 
 // ─── Home Page ───────────────────────────────────────────────────────────────
 
@@ -89,7 +34,7 @@ export default async function Home() {
 
   function ProjectCard({ project }: { project: (typeof projects)[0] }) {
     return (
-      <a
+      <Link
         href={`/project/${project.key}`}
         className="group block rounded-lg border bg-card p-5 transition-all hover:border-primary/50 hover:shadow-md"
       >
@@ -136,7 +81,7 @@ export default async function Home() {
             </span>
           )}
         </div>
-      </a>
+      </Link>
     );
   }
 
@@ -159,12 +104,12 @@ export default async function Home() {
       <div className="mb-12">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold">Projects</h2>
-          <a
+          <Link
             href="/project/new"
             className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             + New Project
-          </a>
+          </Link>
         </div>
 
         {projects.length === 0 ? (
@@ -172,12 +117,12 @@ export default async function Home() {
             <p className="text-lg text-muted-foreground">
               No projects yet. Create your first project to get started!
             </p>
-            <a
+            <Link
               href="/project/new"
               className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
             >
               Create Project
-            </a>
+            </Link>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -212,17 +157,17 @@ export default async function Home() {
                 {recentIssues.map((issue) => (
                   <tr key={issue.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                      <a href={`/issue/${issue.displayId}`} className="hover:text-primary">
+                      <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
                         {issue.displayId}
-                      </a>
+                      </Link>
                     </td>
                     <td className="px-4 py-3">
                       <TypeIcon type={issue.type} />
                     </td>
                     <td className="px-4 py-3 font-medium">
-                      <a href={`/issue/${issue.displayId}`} className="hover:text-primary">
+                      <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
                         {issue.title}
-                      </a>
+                      </Link>
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell text-muted-foreground">
                       {issue.project.key}

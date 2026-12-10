@@ -1,0 +1,257 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import type { Metadata } from "next";
+import prisma from "@/lib/db";
+import { formatDate } from "@/lib/utils";
+import {
+  StatusBadge,
+  TypeIcon,
+  PriorityDot,
+} from "@/components/issue-badges";
+
+interface PageProps {
+  params: Promise<{ key: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { key } = await params;
+  const project = await prisma.project.findUnique({ where: { key } });
+  return {
+    title: project ? `${project.name} (${project.key})` : "Project Not Found",
+  };
+}
+
+export default async function ProjectPage({ params }: PageProps) {
+  const { key } = await params;
+
+  const project = await prisma.project.findUnique({
+    where: { key },
+    include: {
+      lead: { select: { id: true, name: true, email: true, avatarUrl: true } },
+      members: {
+        include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+        orderBy: { userId: "asc" },
+      },
+      sprints: {
+        orderBy: { createdAt: "desc" },
+        include: { _count: { select: { issues: true } } },
+      },
+      _count: { select: { issues: true } },
+    },
+  });
+
+  if (!project) {
+    notFound();
+  }
+
+  const issues = await prisma.issue.findMany({
+    where: { projectId: project.id },
+    include: {
+      assignee: { select: { name: true, avatarUrl: true } },
+      _count: { select: { subtasks: true, comments: true } },
+    },
+    orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+  });
+
+  // Status grouping for summary chips
+  const statusOrder = [
+    "BACKLOG",
+    "TO_DO",
+    "IN_PROGRESS",
+    "IN_REVIEW",
+    "DONE",
+    "CLOSED",
+  ] as const;
+  const issuesByStatus = statusOrder
+    .map((status) => ({
+      status,
+      count: issues.filter((i) => i.status === status).length,
+    }))
+    .filter((s) => s.count > 0);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {/* Breadcrumb */}
+      <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+        ← Projects
+      </Link>
+
+      {/* Header */}
+      <div className="mt-4 mb-8">
+        <div className="flex items-center gap-3">
+          <span className="text-4xl">{project.icon || "📁"}</span>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {project.name}
+            </h1>
+            <span className="font-mono text-sm text-muted-foreground">
+              {project.key} · {project._count.issues} issues
+            </span>
+          </div>
+        </div>
+
+        {project.description && (
+          <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
+            {project.description}
+          </p>
+        )}
+
+        {/* Status summary */}
+        {issuesByStatus.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {issuesByStatus.map(({ status, count }) => (
+              <span key={status} className="flex items-center gap-1.5">
+                <StatusBadge status={status} />
+                <span className="text-xs text-muted-foreground">{count}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
+        {/* Issues */}
+        <div>
+          <h2 className="mb-4 text-xl font-semibold">Issues</h2>
+          {issues.length === 0 ? (
+            <div className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
+              No issues in this project yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50">
+                  <tr>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">ID</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Type</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Title</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Priority</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Assignee</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Updated</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {issues.map((issue) => (
+                    <tr key={issue.id} className="hover:bg-muted/30">
+                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                        <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
+                          {issue.displayId}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <TypeIcon type={issue.type} />
+                      </td>
+                      <td className="px-4 py-3 font-medium">
+                        <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
+                          {issue.title}
+                        </Link>
+                        {issue._count.subtasks > 0 && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            +{issue._count.subtasks} sub-tasks
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <PriorityDot priority={issue.priority} />
+                          <span className="text-xs">{issue.priority}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={issue.status} />
+                      </td>
+                      <td className="px-4 py-3 hidden md:table-cell">
+                        {issue.assignee ? (
+                          <span className="text-xs">{issue.assignee.name}</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Unassigned</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
+                        {formatDate(issue.updatedAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Sidebar */}
+        <aside className="space-y-6">
+          {/* Lead */}
+          <div className="rounded-lg border bg-card p-4">
+            <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Project Lead</h3>
+            {project.lead ? (
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
+                  {project.lead.name[0]}
+                </span>
+                <div>
+                  <p className="text-sm font-medium">{project.lead.name}</p>
+                  <p className="text-xs text-muted-foreground">{project.lead.email}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">No lead assigned</p>
+            )}
+          </div>
+
+          {/* Members */}
+          <div className="rounded-lg border bg-card p-4">
+            <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+              Members ({project.members.length})
+            </h3>
+            {project.members.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No members</p>
+            ) : (
+              <ul className="space-y-2">
+                {project.members.map((m) => (
+                  <li key={m.userId} className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">
+                      {m.user.name[0]}
+                    </span>
+                    <span className="text-sm">{m.user.name}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{m.role}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Sprints */}
+          <div className="rounded-lg border bg-card p-4">
+            <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Sprints</h3>
+            {project.sprints.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No sprints yet</p>
+            ) : (
+              <ul className="space-y-2">
+                {project.sprints.map((sprint) => (
+                  <li key={sprint.id} className="text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">{sprint.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {sprint._count.issues} issues
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>{sprint.status.replace(/_/g, " ").toLowerCase()}</span>
+                      {sprint.startDate && (
+                        <span>
+                          {formatDate(sprint.startDate)}
+                          {sprint.endDate ? ` → ${formatDate(sprint.endDate)}` : ""}
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
