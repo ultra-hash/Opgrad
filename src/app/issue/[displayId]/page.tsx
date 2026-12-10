@@ -15,6 +15,50 @@ import { AssigneeSelect } from "@/components/assignee-select";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
 import { getCurrentUser } from "@/lib/auth";
 
+interface SubtaskNode {
+  id: string;
+  displayId: string;
+  title: string;
+  status: string;
+  assigneeName: string | null;
+  children: SubtaskNode[];
+}
+
+function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?: number }) {
+  return (
+    <ul className={depth === 0 ? "rounded-lg border" : "border-l"} style={depth > 0 ? { marginLeft: 16 } : undefined}>
+      {nodes.map((node) => (
+        <li
+          key={node.id}
+          className="flex items-center gap-3 border-b px-4 py-2.5 text-sm last:border-b-0 hover:bg-muted/30"
+          data-testid={`subtask-row-${node.displayId}`}
+          data-depth={depth}
+        >
+          <span className="font-mono text-xs text-muted-foreground">{node.displayId}</span>
+          <Link href={`/issue/${node.displayId}`} className="flex-1 hover:text-primary">
+            {node.title}
+          </Link>
+          {node.assigneeName && (
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              {node.assigneeName}
+            </span>
+          )}
+          <StatusBadge status={node.status} />
+        </li>
+      ))}
+      {nodes.flatMap((node) =>
+        node.children.length > 0
+          ? [
+              <li key={`${node.id}-children`} className="list-none border-b last:border-b-0">
+                <SubtaskTree nodes={node.children} depth={depth + 1} />
+              </li>,
+            ]
+          : []
+      )}
+    </ul>
+  );
+}
+
 interface PageProps {
   params: Promise<{ displayId: string }>;
 }
@@ -63,10 +107,6 @@ export default async function IssuePage({ params }: PageProps) {
       assignee: { select: { name: true, email: true, avatarUrl: true } },
       reporter: { select: { name: true, email: true, avatarUrl: true } },
       parentIssue: { select: { displayId: true, title: true } },
-      subtasks: {
-        orderBy: { sortOrder: "asc" },
-        select: { id: true, displayId: true, title: true, status: true, assignee: { select: { name: true } } },
-      },
       sprints: {
         include: { sprint: { select: { name: true, status: true } } },
       },
@@ -84,6 +124,38 @@ export default async function IssuePage({ params }: PageProps) {
 
   if (!issue) {
     notFound();
+  }
+
+  // Full project issue list for the nested sub-task tree (any depth)
+  const projectIssues = await prisma.issue.findMany({
+    where: { projectId: issue.project.id },
+    select: {
+      id: true,
+      displayId: true,
+      title: true,
+      status: true,
+      parentIssueId: true,
+      assignee: { select: { name: true } },
+    },
+    orderBy: { displayId: "asc" },
+  });
+  const subtaskNodes = new Map<string, SubtaskNode>();
+  for (const row of projectIssues) {
+    subtaskNodes.set(row.id, {
+      id: row.id,
+      displayId: row.displayId,
+      title: row.title,
+      status: row.status,
+      assigneeName: row.assignee?.name ?? null,
+      children: [],
+    });
+  }
+  for (const row of projectIssues) {
+    const node = subtaskNodes.get(row.id)!;
+    const parent = row.parentIssueId
+      ? subtaskNodes.get(row.parentIssueId)
+      : undefined;
+    parent?.children.push(node);
   }
 
   // Build the reply tree (top-level comments with nested replies)
@@ -176,30 +248,15 @@ export default async function IssuePage({ params }: PageProps) {
             )}
           </section>
 
-          {/* Sub-tasks */}
-          {issue.subtasks.length > 0 && (
+          {/* Sub-tasks (nested tree) */}
+          {subtaskNodes.get(issue.id)?.children.length ? (
             <section className="mt-6">
               <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
-                Sub-tasks ({issue.subtasks.length})
+                Sub-tasks ({subtaskNodes.get(issue.id)!.children.length})
               </h2>
-              <ul className="divide-y rounded-lg border">
-                {issue.subtasks.map((sub) => (
-                  <li key={sub.id} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30">
-                    <span className="font-mono text-xs text-muted-foreground">{sub.displayId}</span>
-                    <Link href={`/issue/${sub.displayId}`} className="flex-1 hover:text-primary">
-                      {sub.title}
-                    </Link>
-                    <StatusBadge status={sub.status} />
-                    {sub.assignee && (
-                      <span className="hidden text-xs text-muted-foreground sm:inline">
-                        {sub.assignee.name}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <SubtaskTree nodes={subtaskNodes.get(issue.id)!.children} />
             </section>
-          )}
+          ) : null}
 
           {/* Comments */}
           <CommentsSection

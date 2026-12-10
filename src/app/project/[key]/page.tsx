@@ -12,10 +12,12 @@ import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
 import { SprintsPanel } from "@/components/sprints-panel";
+import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
 import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
   params: Promise<{ key: string }>;
+  searchParams: Promise<{ view?: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -26,8 +28,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function ProjectPage({ params }: PageProps) {
+export default async function ProjectPage({ params, searchParams }: PageProps) {
   const { key } = await params;
+  const { view } = await searchParams;
   const currentUser = await getCurrentUser();
 
   const project = await prisma.project.findUnique({
@@ -62,8 +65,36 @@ export default async function ProjectPage({ params }: PageProps) {
       assignee: { select: { name: true, avatarUrl: true } },
       _count: { select: { subtasks: true, comments: true } },
     },
-    orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+    orderBy: { displayId: "asc" },
   });
+
+  // Build the parent → children tree (roots: issues without a parent,
+  // including orphans whose parent was deleted)
+  const treeNodes = new Map<string, IssueTreeNode>();
+  for (const issue of issues) {
+    treeNodes.set(issue.id, {
+      id: issue.id,
+      displayId: issue.displayId,
+      type: issue.type,
+      title: issue.title,
+      status: issue.status,
+      priority: issue.priority,
+      assigneeName: issue.assignee?.name ?? null,
+      children: [],
+    });
+  }
+  const treeRoots: IssueTreeNode[] = [];
+  for (const issue of issues) {
+    const node = treeNodes.get(issue.id)!;
+    const parent = issue.parentIssueId
+      ? treeNodes.get(issue.parentIssueId)
+      : undefined;
+    if (parent) {
+      parent.children.push(node);
+    } else {
+      treeRoots.push(node);
+    }
+  }
 
   // Status grouping for summary chips
   const statusOrder = [
@@ -142,7 +173,32 @@ export default async function ProjectPage({ params }: PageProps) {
         {/* Issues */}
         <div>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Issues</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="text-xl font-semibold">Issues</h2>
+              {/* List / Tree view switch */}
+              <div className="flex rounded-md border" role="group" aria-label="Issue view">
+                <Link
+                  href={`/project/${project.key}`}
+                  className={`px-2.5 py-1 text-xs font-medium ${
+                    view === "tree"
+                      ? "text-muted-foreground hover:text-foreground"
+                      : "bg-muted text-foreground"
+                  } rounded-l-md`}
+                >
+                  List
+                </Link>
+                <Link
+                  href={`/project/${project.key}?view=tree`}
+                  className={`px-2.5 py-1 text-xs font-medium ${
+                    view === "tree"
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  } rounded-r-md border-l`}
+                >
+                  Tree
+                </Link>
+              </div>
+            </div>
             <Link
               href={`/project/${project.key}/new-issue`}
               className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
@@ -161,6 +217,8 @@ export default async function ProjectPage({ params }: PageProps) {
               </Link>
               .
             </div>
+          ) : view === "tree" ? (
+            <IssueTree nodes={treeRoots} canEdit={!!currentUser} />
           ) : (
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">

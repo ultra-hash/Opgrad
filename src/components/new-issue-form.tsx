@@ -21,6 +21,7 @@ const issueFormSchema = z.object({
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]),
   assigneeId: z.string(),
   reporterId: z.string(),
+  parentIssueId: z.string(),
   labelsText: z.string(),
   storyPoints: z
     .string()
@@ -40,6 +41,8 @@ interface NewIssueFormProps {
   users: { id: string; name: string }[];
   /** Defaults the reporter field to the signed-in user */
   currentUserId: string;
+  /** Existing issues in this project that can act as parents */
+  parentCandidates: { id: string; displayId: string; title: string; type: string }[];
 }
 
 const TYPE_OPTIONS = [
@@ -62,7 +65,7 @@ const STATUS_OPTIONS = [
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export function NewIssueForm({ projectId, projectKey, users, currentUserId }: NewIssueFormProps) {
+export function NewIssueForm({ projectId, projectKey, users, currentUserId, parentCandidates }: NewIssueFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -81,6 +84,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId }: Ne
       status: "BACKLOG",
       assigneeId: "",
       reporterId: currentUserId,
+      parentIssueId: "",
       labelsText: "",
       storyPoints: "",
       dueDate: "",
@@ -103,6 +107,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId }: Ne
           status: data.status,
           assigneeId: data.assigneeId || undefined,
           reporterId: data.reporterId || undefined,
+          parentIssueId: data.parentIssueId || undefined,
           labels: data.labelsText
             .split(",")
             .map((l) => l.trim())
@@ -315,6 +320,31 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId }: Ne
           </select>
           <p className="mt-1 text-xs text-muted-foreground">
             Defaults to you; the person reporting the issue.
+          </p>
+        </div>
+
+        {/* Parent issue (tree structure) */}
+        <div>
+          <label
+            htmlFor="parentIssueId"
+            className="mb-1.5 block text-sm font-medium text-foreground"
+          >
+            Parent Issue
+          </label>
+          <select
+            id="parentIssueId"
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+            {...register("parentIssueId")}
+          >
+            <option value="">None (top level)</option>
+            {parentCandidates.map((issue) => (
+              <option key={issue.id} value={issue.id}>
+                {issue.displayId} — {issue.title}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Nest this issue under an existing one (epic, story, or task).
           </p>
         </div>
       </div>

@@ -39,6 +39,13 @@ export default async function NewIssuePage({ params }: PageProps) {
     orderBy: { name: "asc" },
   });
 
+  // Existing issues in the project can serve as parents (tree structure)
+  const parentCandidates = await prisma.issue.findMany({
+    where: { projectId: project.id },
+    select: { id: true, displayId: true, title: true, type: true },
+    orderBy: { displayId: "asc" },
+  });
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
@@ -69,6 +76,7 @@ export default async function NewIssuePage({ params }: PageProps) {
         projectKey={project.key}
         users={users}
         currentUserId={user.id}
+        parentCandidates={parentCandidates}
       />
     </div>
   );
