@@ -10,7 +10,7 @@ const updateSchema = z.object({
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
   assigneeId: z.uuid().nullable().optional(),
   labels: z.array(z.string()).optional(),
-  release: z.string().max(100).nullable().optional(),
+  releaseId: z.uuid().nullable().optional(),
   storyPoints: z.number().int().positive().optional(),
   dueDate: z.iso.datetime().optional(),
 });
@@ -77,7 +77,7 @@ export async function PUT(
         status: true,
         priority: true,
         assigneeId: true,
-        release: true,
+        releaseId: true,
         storyPoints: true,
         dueDate: true,
         labels: true,
@@ -151,8 +151,27 @@ export async function PUT(
         data.labels.join(", ") || null
       );
     }
-    if (data.release !== undefined) {
-      track("release", before.release ?? null, data.release ?? null);
+    if (data.releaseId !== undefined) {
+      let oldName: string | null = null;
+      if (before.releaseId) {
+        const rel = await prisma.release.findUnique({
+          where: { id: before.releaseId },
+          select: { name: true },
+        });
+        oldName = rel?.name ?? null;
+      }
+      let newName: string | null = null;
+      if (data.releaseId) {
+        const rel = await prisma.release.findUnique({
+          where: { id: data.releaseId },
+          select: { name: true },
+        });
+        if (!rel) {
+          return NextResponse.json({ error: "Release not found" }, { status: 404 });
+        }
+        newName = rel.name;
+      }
+      track("release", oldName, newName);
     }
 
     const issue = await prisma.issue.update({

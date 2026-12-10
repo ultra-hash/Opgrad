@@ -46,6 +46,13 @@ export default async function NewIssuePage({ params }: PageProps) {
     orderBy: { displayId: "asc" },
   });
 
+  // Pre-created releases available for tagging
+  const releases = await prisma.release.findMany({
+    where: { projectId: project.id },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
@@ -77,6 +84,7 @@ export default async function NewIssuePage({ params }: PageProps) {
         users={users}
         currentUserId={user.id}
         parentCandidates={parentCandidates}
+        releases={releases}
       />
     </div>
   );

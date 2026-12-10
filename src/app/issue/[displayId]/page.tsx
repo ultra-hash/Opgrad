@@ -12,7 +12,7 @@ import {
 import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
-import { ReleaseInput } from "@/components/release-input";
+import { ReleaseSelect } from "@/components/release-select";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -196,6 +196,13 @@ export default async function IssuePage({ params }: PageProps) {
     orderBy: { name: "asc" },
   });
 
+  // Releases of this project, for the release tag dropdown
+  const projectReleases = await prisma.release.findMany({
+    where: { projectId: issue.project.id },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+
   const activeSprint = issue.sprints.find(
     (si) => si.sprint.status === "ACTIVE" || si.sprint.status === "PLANNING"
   );
@@ -300,9 +307,10 @@ export default async function IssuePage({ params }: PageProps) {
                 {issue.reporter ? issue.reporter.name : "—"}
               </DetailRow>
               <DetailRow label="Release">
-                <ReleaseInput
+                <ReleaseSelect
                   displayId={issue.displayId}
-                  release={issue.release}
+                  releaseId={issue.releaseId}
+                  releases={projectReleases}
                   canEdit={!!currentUser}
                 />
               </DetailRow>

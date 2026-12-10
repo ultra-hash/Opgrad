@@ -22,7 +22,7 @@ const issueFormSchema = z.object({
   assigneeId: z.string(),
   reporterId: z.string(),
   parentIssueId: z.string(),
-  release: z.string().max(100, "Release must be 100 characters or less"),
+  releaseId: z.string(),
   labelsText: z.string(),
   storyPoints: z
     .string()
@@ -44,6 +44,8 @@ interface NewIssueFormProps {
   currentUserId: string;
   /** Existing issues in this project that can act as parents */
   parentCandidates: { id: string; displayId: string; title: string; type: string }[];
+  /** Pre-created releases of this project */
+  releases: { id: string; name: string }[];
 }
 
 const TYPE_OPTIONS = [
@@ -66,7 +68,7 @@ const STATUS_OPTIONS = [
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export function NewIssueForm({ projectId, projectKey, users, currentUserId, parentCandidates }: NewIssueFormProps) {
+export function NewIssueForm({ projectId, projectKey, users, currentUserId, parentCandidates, releases }: NewIssueFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -86,7 +88,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
       assigneeId: "",
       reporterId: currentUserId,
       parentIssueId: "",
-      release: "",
+      releaseId: "",
       labelsText: "",
       storyPoints: "",
       dueDate: "",
@@ -110,7 +112,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
           assigneeId: data.assigneeId || undefined,
           reporterId: data.reporterId || undefined,
           parentIssueId: data.parentIssueId || undefined,
-          release: data.release.trim() || undefined,
+          releaseId: data.releaseId || undefined,
           labels: data.labelsText
             .split(",")
             .map((l) => l.trim())
@@ -354,21 +356,26 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
         {/* Release */}
         <div>
           <label
-            htmlFor="release"
+            htmlFor="releaseId"
             className="mb-1.5 block text-sm font-medium text-foreground"
           >
             Release
           </label>
-          <input
-            id="release"
-            type="text"
-            placeholder="e.g. v1.0"
+          <select
+            id="releaseId"
             className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("release")}
-          />
-          {errors.release && (
-            <p className="mt-1 text-xs text-red-600">{errors.release.message}</p>
-          )}
+            {...register("releaseId")}
+          >
+            <option value="">No release</option>
+            {releases.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Tag this issue with one pre-created release.
+          </p>
         </div>
       </div>
 

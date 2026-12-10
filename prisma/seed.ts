@@ -199,7 +199,6 @@ async function main() {
         status: issue.status as any,
         assigneeId: issue.assigneeId,
         labels: issue.labels,
-        release: issue.release,
         storyPoints: issue.storyPoints,
         sortOrder: issue.sortOrder,
       },
@@ -213,7 +212,6 @@ async function main() {
         status: issue.status as any,
         assigneeId: issue.assigneeId,
         labels: issue.labels,
-        release: issue.release,
         storyPoints: issue.storyPoints,
         sortOrder: issue.sortOrder,
         // Temporarily store parent display ID
@@ -231,6 +229,40 @@ async function main() {
         await prisma.issue.update({
           where: { displayId: issue.displayId },
           data: { parentIssueId: parentId },
+        });
+      }
+    }
+  }
+
+  // ─── Releases ──────────────────────────────────────────────────────────
+  // Releases are created up front; issues are then tagged with one of them.
+  const releaseDefs = [
+    { name: "v1.0", description: "Initial production release.", releasedAt: new Date("2026-01-15T00:00:00Z") },
+    { name: "v1.1", description: null, releasedAt: null },
+  ];
+  const releaseIdByName = new Map<string, string>();
+  for (const rel of releaseDefs) {
+    const saved = await prisma.release.upsert({
+      where: { projectId_name: { projectId: project.id, name: rel.name } },
+      update: { description: rel.description, releasedAt: rel.releasedAt },
+      create: {
+        projectId: project.id,
+        name: rel.name,
+        description: rel.description,
+        releasedAt: rel.releasedAt,
+      },
+    });
+    releaseIdByName.set(rel.name, saved.id);
+  }
+
+  // Tag issues with their release (issue.release holds the release name)
+  for (const issue of issues) {
+    if (issue.release) {
+      const releaseId = releaseIdByName.get(issue.release);
+      if (releaseId) {
+        await prisma.issue.update({
+          where: { displayId: issue.displayId },
+          data: { releaseId },
         });
       }
     }

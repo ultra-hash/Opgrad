@@ -118,6 +118,7 @@ model Project {
   sprints    Sprint[]
   boards     Board[]
   groups     Group[]
+  releases   Release[]
 
   @@index([key])
   @@index([status])
@@ -196,7 +197,7 @@ model Issue {
   assigneeId   String?
   reporterId   String?
   labels       String[]
-  release      String?      // release / fix version this issue belongs to
+  releaseId    String?    // the single release this issue is tagged with
   storyPoints  Int?
   estimate     Int?         // original estimate in minutes
   originalEstimate String?  // remaining estimate
@@ -209,6 +210,7 @@ model Issue {
   // Relations
   assignee     User?      @relation("AssignedIssues", fields: [assigneeId], references: [id], onDelete: SetNull)
   reporter     User?      @relation("CreatedIssues", fields: [reporterId], references: [id], onDelete: SetNull)
+  release      Release?   @relation(fields: [releaseId], references: [id], onDelete: SetNull)
   sprints      SprintIssue[]
   comments     Comment[]
   attachments  Attachment[]
@@ -221,6 +223,28 @@ model Issue {
   @@index([priority])
   @@index([displayId])
   @@index([parentIssueId])
+  @@index([releaseId])
+}
+
+// ─── Release ─────────────────────────────────────────────────────────────────
+// Releases are created ahead of time per project; issues are tagged with
+// exactly one release. A release counts as shipped once releasedAt is set.
+
+model Release {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  name        String       // e.g. "v1.0"
+  description String?
+  releasedAt  DateTime?    // null = upcoming
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issues    Issue[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
 }
 
 // ─── Comment ─────────────────────────────────────────────────────────────────
