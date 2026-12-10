@@ -20,6 +20,7 @@ const issueFormSchema = z.object({
   priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]),
   assigneeId: z.string(),
+  reporterId: z.string(),
   labelsText: z.string(),
   storyPoints: z
     .string()
@@ -35,7 +36,10 @@ type IssueFormInput = z.infer<typeof issueFormSchema>;
 interface NewIssueFormProps {
   projectId: string;
   projectKey: string;
-  members: { id: string; name: string }[];
+  /** All users of the app (assignees and reporters are users) */
+  users: { id: string; name: string }[];
+  /** Defaults the reporter field to the signed-in user */
+  currentUserId: string;
 }
 
 const TYPE_OPTIONS = [
@@ -58,7 +62,7 @@ const STATUS_OPTIONS = [
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export function NewIssueForm({ projectId, projectKey, members }: NewIssueFormProps) {
+export function NewIssueForm({ projectId, projectKey, users, currentUserId }: NewIssueFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -76,6 +80,7 @@ export function NewIssueForm({ projectId, projectKey, members }: NewIssueFormPro
       priority: "MEDIUM",
       status: "BACKLOG",
       assigneeId: "",
+      reporterId: currentUserId,
       labelsText: "",
       storyPoints: "",
       dueDate: "",
@@ -97,6 +102,7 @@ export function NewIssueForm({ projectId, projectKey, members }: NewIssueFormPro
           priority: data.priority,
           status: data.status,
           assigneeId: data.assigneeId || undefined,
+          reporterId: data.reporterId || undefined,
           labels: data.labelsText
             .split(",")
             .map((l) => l.trim())
@@ -277,12 +283,39 @@ export function NewIssueForm({ projectId, projectKey, members }: NewIssueFormPro
             {...register("assigneeId")}
           >
             <option value="">Unassigned</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
               </option>
             ))}
           </select>
+        </div>
+      </div>
+
+      {/* Reporter */}
+      <div className="grid gap-6 sm:grid-cols-3">
+        <div>
+          <label
+            htmlFor="reporterId"
+            className="mb-1.5 block text-sm font-medium text-foreground"
+          >
+            Reporter
+          </label>
+          <select
+            id="reporterId"
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+            {...register("reporterId")}
+          >
+            <option value="">Unspecified</option>
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Defaults to you; the person reporting the issue.
+          </p>
         </div>
       </div>
 

@@ -27,22 +27,17 @@ export default async function NewIssuePage({ params }: PageProps) {
 
   const project = await prisma.project.findUnique({
     where: { key },
-    include: {
-      members: {
-        include: { user: { select: { id: true, name: true } } },
-        orderBy: { userId: "asc" },
-      },
-    },
   });
 
   if (!project) {
     notFound();
   }
 
-  const members = project.members.map((m) => ({
-    id: m.user.id,
-    name: m.user.name,
-  }));
+  // Assignees and reporters can be any user of the app
+  const users = await prisma.user.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
@@ -72,7 +67,8 @@ export default async function NewIssuePage({ params }: PageProps) {
       <NewIssueForm
         projectId={project.id}
         projectKey={project.key}
-        members={members}
+        users={users}
+        currentUserId={user.id}
       />
     </div>
   );

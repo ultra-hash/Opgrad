@@ -58,10 +58,6 @@ export default async function IssuePage({ params }: PageProps) {
           key: true,
           name: true,
           icon: true,
-          members: {
-            include: { user: { select: { id: true, name: true } } },
-            orderBy: { userId: "asc" },
-          },
         },
       },
       assignee: { select: { name: true, email: true, avatarUrl: true } },
@@ -114,6 +110,12 @@ export default async function IssuePage({ params }: PageProps) {
 
   // Comment author identity comes from the session
   const currentUser = await getCurrentUser();
+
+  // Assignees can be any user of the app, not just project members
+  const allUsers = await prisma.user.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
 
   const activeSprint = issue.sprints.find(
     (si) => si.sprint.status === "ACTIVE" || si.sprint.status === "PLANNING"
@@ -226,10 +228,7 @@ export default async function IssuePage({ params }: PageProps) {
                 <AssigneeSelect
                   displayId={issue.displayId}
                   assigneeId={issue.assigneeId}
-                  members={issue.project.members.map((m) => ({
-                    id: m.user.id,
-                    name: m.user.name,
-                  }))}
+                  users={allUsers}
                   canEdit={!!currentUser}
                 />
               </DetailRow>

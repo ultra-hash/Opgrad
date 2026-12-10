@@ -40,6 +40,7 @@ export const createIssueSchema = z.object({
   priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).default("MEDIUM"),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).default("BACKLOG"),
   assigneeId: z.uuid().optional(),
+  reporterId: z.uuid().optional(),
   labels: z.array(z.string()).default([]),
   storyPoints: z.number().int().positive().optional(),
   dueDate: z.iso.datetime().optional(),

@@ -3,7 +3,30 @@ import {
   expect,
   type APIRequestContext,
 } from "@playwright/test";
+import { Client } from "pg";
+import "dotenv/config";
 import { apiLogin, uiLogin } from "./helpers";
+
+async function deleteUserByEmail(email: string) {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query('DELETE FROM "User" WHERE email = $1', [email]);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Register via raw fetch so the test context's session cookies stay intact. */
+async function registerExtraUser(name: string, email: string) {
+  const res = await fetch("http://localhost:3000/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password: "password123" }),
+  });
+  expect(res.ok, "register should succeed").toBeTruthy();
+  return res.json() as Promise<{ id: string }>;
+}
 
 async function createThrowawayIssue(
   request: APIRequestContext,
@@ -143,6 +166,77 @@ test.describe("Assignee Updates", () => {
       await expect(page.getByText("Unassigned")).toBeVisible();
     } finally {
       await request.delete(`/api/issues/${issue.displayId}`);
+    }
+  });
+
+  test("POST respects an explicit reporterId", async ({ request }) => {
+    await apiLogin(request);
+    const email = `reporter-${Date.now()}@test.dev`;
+    const extra = await registerExtraUser("Reporter Person", email);
+    const issue = await createThrowawayIssue(
+      request,
+      `Reporter API ${Date.now()}`
+    );
+    try {
+      const projects = await (await request.get("/api/projects")).json();
+      const demo = projects.find((p: { key: string }) => p.key === "DEMO");
+      const res = await request.post("/api/issues", {
+        data: {
+          projectId: demo.id,
+          title: `Reporter Explicit ${Date.now()}`,
+          reporterId: extra.id,
+        },
+      });
+      expect(res.ok()).toBeTruthy();
+      const created = await res.json();
+      expect(created.reporterId).toBe(extra.id);
+      await request.delete(`/api/issues/${created.displayId}`);
+    } finally {
+      await request.delete(`/api/issues/${issue.displayId}`);
+      await deleteUserByEmail(email);
+    }
+  });
+
+  test("new issue form offers all users as assignee and reporter", async ({
+    page,
+    request,
+  }) => {
+    await apiLogin(request);
+    const email = `assignee-${Date.now()}@test.dev`;
+    await registerExtraUser("Extra Person", email);
+    try {
+      await uiLogin(page);
+      await page.goto("/project/DEMO/new-issue");
+
+      // The freshly registered user shows up in both dropdowns
+      const assignee = page.locator("#assigneeId");
+      await expect(assignee.locator("option", { hasText: "Extra Person" })).toHaveCount(1);
+      const reporter = page.locator("#reporterId");
+      await expect(reporter.locator("option", { hasText: "Extra Person" })).toHaveCount(1);
+
+      // Reporter defaults to the signed-in user (Admin User)
+      const reporterValue = await reporter.inputValue();
+      expect(reporterValue).not.toBe("");
+      await expect(
+        reporter.locator("option:checked")
+      ).toHaveText("Admin User");
+
+      // Assigning the extra person works end-to-end
+      const title = `Form Assignee ${Date.now()}`;
+      await page.getByLabel(/Title/i).fill(title);
+      await assignee.selectOption({ label: "Extra Person" });
+      await page.getByRole("button", { name: "Create Issue" }).click();
+      await expect(page).toHaveURL(/\/issue\/DEMO-\d+/);
+
+      const issues = await (await request.get("/api/issues")).json();
+      const mine = issues.find((i: { title: string }) => i.title === title);
+      expect(mine.assignee.name).toBe("Extra Person");
+      // Reporter defaults to the signed-in user
+      const detail = await (await request.get(`/api/issues/${mine.displayId}`)).json();
+      expect(detail.reporter.name).toBe("Admin User");
+      await request.delete(`/api/issues/${mine.displayId}`);
+    } finally {
+      await deleteUserByEmail(email);
     }
   });
 });

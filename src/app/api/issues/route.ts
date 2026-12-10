@@ -71,7 +71,12 @@ export async function POST(req: Request) {
 
       try {
         const issue = await prisma.issue.create({
-          data: { ...parsed.data, displayId, reporterId: user.id },
+          data: {
+            ...parsed.data,
+            displayId,
+            // Reporter can be set explicitly; defaults to the session user
+            reporterId: parsed.data.reporterId ?? user.id,
+          },
           include: {
             project: { select: { key: true } },
             assignee: { select: { name: true } },

@@ -50,10 +50,11 @@ export default async function ProjectPage({ params }: PageProps) {
     notFound();
   }
 
-  const members = project.members.map((m) => ({
-    id: m.userId,
-    name: m.user.name,
-  }));
+  // Assignees can be any user of the app, not just project members
+  const users = await prisma.user.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
 
   const issues = await prisma.issue.findMany({
     where: { projectId: project.id },
@@ -209,7 +210,7 @@ export default async function ProjectPage({ params }: PageProps) {
                         <AssigneeSelect
                           displayId={issue.displayId}
                           assigneeId={issue.assigneeId}
-                          members={members}
+                          users={users}
                           canEdit={!!currentUser}
                           className="w-28 rounded-md border bg-background px-1.5 py-1 text-xs outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50"
                         />

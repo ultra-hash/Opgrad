@@ -7,8 +7,8 @@ interface AssigneeSelectProps {
   displayId: string;
   /** Current assignee's user id, or null when unassigned */
   assigneeId: string | null;
-  /** Users available as assignees (e.g. project members) */
-  members: { id: string; name: string }[];
+  /** Users available as assignees (all users of the app) */
+  users: { id: string; name: string }[];
   /** Signed-in users can update the assignee; anonymous users see text */
   canEdit: boolean;
   className?: string;
@@ -17,15 +17,14 @@ interface AssigneeSelectProps {
 export function AssigneeSelect({
   displayId,
   assigneeId,
-  members,
+  users,
   canEdit,
   className,
 }: AssigneeSelectProps) {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
 
-  const currentName =
-    members.find((m) => m.id === assigneeId)?.name ?? null;
+  const currentName = users.find((u) => u.id === assigneeId)?.name ?? null;
 
   if (!canEdit) {
     return (
@@ -73,9 +72,9 @@ export function AssigneeSelect({
       }
     >
       <option value="">Unassigned</option>
-      {members.map((m) => (
-        <option key={m.id} value={m.id}>
-          {m.name}
+      {users.map((u) => (
+        <option key={u.id} value={u.id}>
+          {u.name}
         </option>
       ))}
     </select>
