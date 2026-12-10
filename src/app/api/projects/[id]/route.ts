@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
+import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(200).optional(),
@@ -46,6 +47,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return unauthorizedResponse();
+
     const { id } = await params;
     const body = await req.json();
     const parsed = updateSchema.safeParse(body);
@@ -69,6 +73,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return unauthorizedResponse();
+
     const { id } = await params;
     await prisma.project.delete({ where: { id } });
     return NextResponse.json({ success: true });

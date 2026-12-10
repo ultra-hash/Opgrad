@@ -130,7 +130,8 @@ npx playwright test --headed
 - [x] Issue tracking system
 - [x] Sprint management
 - [x] Board (Kanban) view
-- [ ] Authentication & Authorization
+- [x] Authentication (email + password, DB-backed sessions)
+- [ ] Authorization (roles, project permissions)
 - [ ] Real-time collaboration
 - [ ] Notifications
 - [ ] File attachments

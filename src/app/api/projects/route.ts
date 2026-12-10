@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
+import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 
 const createSchema = z.object({
   key: z.string().min(2).max(10).transform((s) => s.toUpperCase()),
@@ -27,6 +28,9 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorizedResponse();
+
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {

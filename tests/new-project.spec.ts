@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { uiLogin } from "./helpers";
 
 test.describe("New Project Page", () => {
   test.beforeEach(async ({ page }) => {
+    await uiLogin(page);
     await page.goto("/project/new");
   });
 

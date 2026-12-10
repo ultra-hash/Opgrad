@@ -1,20 +1,7 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import prisma from "@/lib/db";
-
-const createSchema = z.object({
-  projectId: z.uuid(),
-  parentIssueId: z.uuid().optional(),
-  type: z.enum(["EPIC", "STORY", "TASK", "BUG", "SUBTASK"]).default("TASK"),
-  title: z.string().min(1).max(500),
-  description: z.string().optional(),
-  priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).default("MEDIUM"),
-  status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).default("BACKLOG"),
-  assigneeId: z.uuid().optional(),
-  labels: z.array(z.string()).default([]),
-  storyPoints: z.number().int().positive().optional(),
-  dueDate: z.iso.datetime().optional(),
-});
+import { createIssueSchema } from "@/types";
+import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 
 export async function GET(req: Request) {
   try {
@@ -49,8 +36,11 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorizedResponse();
+
     const body = await req.json();
-    const parsed = createSchema.safeParse(body);
+    const parsed = createIssueSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
@@ -65,19 +55,42 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
-    const issueCount = await prisma.issue.count({ where: { projectId: parsed.data.projectId } });
-    const displayId = `${project.key}-${issueCount + 1}`;
+    // Generate display ID: highest existing issue number + 1
+    // (count-based numbering would collide after deletions).
+    // Retry on unique-constraint violations from concurrent creates.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const existing = await prisma.issue.findMany({
+        where: { projectId: parsed.data.projectId },
+        select: { displayId: true },
+      });
+      const maxNumber = existing.reduce((max, issue) => {
+        const n = parseInt(issue.displayId.split("-").pop() ?? "", 10);
+        return Number.isFinite(n) && n > max ? n : max;
+      }, attempt);
+      const displayId = `${project.key}-${maxNumber + 1}`;
 
-    const issue = await prisma.issue.create({
-      data: { ...parsed.data, displayId },
-      include: {
-        project: { select: { key: true } },
-        assignee: { select: { name: true } },
-        _count: { select: { subtasks: true, comments: true } },
-      },
-    });
+      try {
+        const issue = await prisma.issue.create({
+          data: { ...parsed.data, displayId, reporterId: user.id },
+          include: {
+            project: { select: { key: true } },
+            assignee: { select: { name: true } },
+            _count: { select: { subtasks: true, comments: true } },
+          },
+        });
 
-    return NextResponse.json(issue, { status: 201 });
+        return NextResponse.json(issue, { status: 201 });
+      } catch (err) {
+        const isCollision =
+          typeof err === "object" &&
+          err !== null &&
+          "code" in err &&
+          (err as { code?: string }).code === "P2002";
+        if (!isCollision || attempt === 4) throw err;
+      }
+    }
+
+    return NextResponse.json({ error: "Failed to create issue" }, { status: 500 });
   } catch {
     return NextResponse.json({ error: "Failed to create issue" }, { status: 500 });
   }
