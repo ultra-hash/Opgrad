@@ -4,6 +4,10 @@ services:
     container_name: openjira-db
     restart: unless-stopped
     env_file: .env
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: openjira
     ports:
       - "5432:5432"
     volumes:

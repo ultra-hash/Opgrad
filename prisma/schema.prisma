@@ -52,17 +52,13 @@ enum SprintStatus {
   CANCELLED
 }
 
-// ─── Base Model (shared fields) ──────────────────────────────────────────────
+// ─── User ────────────────────────────────────────────────────────────────────
 
-model BaseModel {
+model User {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-}
 
-// ─── User ────────────────────────────────────────────────────────────────────
-
-model User extends BaseModel {
   email     String     @unique
   name      String
   avatarUrl String?
@@ -75,6 +71,8 @@ model User extends BaseModel {
   comments          Comment[]
   projectMembers    ProjectMember[]
   sprintsCreated    Sprint[]         @relation("SprintCreator")
+  projectsLead      Project[]        @relation("ProjectLead")
+  attachments       Attachment[]
 
   @@index([email])
   @@index([role])
@@ -82,7 +80,11 @@ model User extends BaseModel {
 
 // ─── Project ─────────────────────────────────────────────────────────────────
 
-model Project extends BaseModel {
+model Project {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
   key         String   @unique    // e.g. "PROJ", "OPS"
   name        String
   description String?
@@ -103,7 +105,7 @@ model Project extends BaseModel {
 
 // ─── Project Member ──────────────────────────────────────────────────────────
 
-model ProjectMember extends BaseModel {
+model ProjectMember {
   projectId String
   userId    String
   role      String       @default("MEMBER") // custom role within project (e.g. "DEVELOPER", "DESIGNER")
@@ -117,7 +119,11 @@ model ProjectMember extends BaseModel {
 
 // ─── Issue (Jira ticket) ─────────────────────────────────────────────────────
 
-model Issue extends BaseModel {
+model Issue {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   // Display ID (e.g. "PROJ-42") — generated from project key
   displayId   String   @unique
 
@@ -150,7 +156,7 @@ model Issue extends BaseModel {
 
   // Relations
   assignee     User?      @relation("AssignedIssues", fields: [assigneeId], references: [id], onDelete: SetNull)
-  reporter     User?      @relation("CreatedIssues", fields: [reportId], references: [id], onDelete: SetNull)
+  reporter     User?      @relation("CreatedIssues", fields: [reporterId], references: [id], onDelete: SetNull)
   sprints      SprintIssue[]
   comments     Comment[]
   attachments  Attachment[]
@@ -167,11 +173,14 @@ model Issue extends BaseModel {
 
 // ─── Comment ─────────────────────────────────────────────────────────────────
 
-model Comment extends BaseModel {
+model Comment {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   issueId   String
   userId    String
   body      String
-  createdAt DateTime @default(now())
 
   issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -181,23 +190,30 @@ model Comment extends BaseModel {
 
 // ─── Attachment ──────────────────────────────────────────────────────────────
 
-model Attachment extends BaseModel {
+model Attachment {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   issueId   String
-  userId    String
+  userId    String?
   fileName  String
   fileUrl   String
   fileSize  Int
-  createdAt DateTime @default(now())
 
   issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([issueId])
 }
 
 // ─── Sprint ──────────────────────────────────────────────────────────────────
 
-model Sprint extends BaseModel {
+model Sprint {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
   name        String
   status      SprintStatus @default(PLANNING)
   startDate   DateTime?
@@ -217,7 +233,7 @@ model Sprint extends BaseModel {
 
 // ─── Sprint-Issue Junction ───────────────────────────────────────────────────
 
-model SprintIssue extends BaseModel {
+model SprintIssue {
   sprintId String
   issueId  String
   rank     Float @default(0)
@@ -226,11 +242,16 @@ model SprintIssue extends BaseModel {
   issue  Issue  @relation(fields: [issueId], references: [id], onDelete: Cascade)
 
   @@id([sprintId, issueId])
+  @@index([issueId])
 }
 
 // ─── Board (Kanban / Scrum) ─────────────────────────────────────────────────
 
-model Board extends BaseModel {
+model Board {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
   name        String
   type        String           // "KANBAN" | "SCRUM"
   projectId   String
@@ -243,7 +264,11 @@ model Board extends BaseModel {
 
 // ─── Board Column ────────────────────────────────────────────────────────────
 
-model BoardColumn extends BaseModel {
+model BoardColumn {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   boardId   String
   name      String       // e.g. "To Do", "In Progress", "Done"
   type      String       // "STATUS" | "CUSTOM"
@@ -258,13 +283,16 @@ model BoardColumn extends BaseModel {
 
 // ─── Issue History (audit log) ──────────────────────────────────────────────
 
-model IssueHistory extends BaseModel {
+model IssueHistory {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
   issueId   String
   userId    String?
   field     String       // e.g. "status", "priority", "assignee"
   oldValue  String?
   newValue  String?
-  createdAt DateTime    @default(now())
 
   issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
 

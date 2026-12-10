@@ -53,7 +53,7 @@ export const updateIssueSchema = z.object({
   summary: z.string().max(200).optional(),
   priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).optional(),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
-  assigneeId: z.string().uuid().optionalNullable(),
+  assigneeId: z.string().uuid().nullable().optional(),
   labels: z.array(z.string()).optional(),
   storyPoints: z.number().int().positive().optional(),
   dueDate: z.string().datetime().optional(),

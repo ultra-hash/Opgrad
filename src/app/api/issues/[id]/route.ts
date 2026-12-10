@@ -15,11 +15,12 @@ const updateSchema = z.object({
 
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const issue = await prisma.issue.findUnique({
-      where: { displayId: params.id },
+      where: { displayId: id },
       include: {
         project: { select: { key: true, name: true } },
         assignee: { select: { id: true, name: true, email: true, avatarUrl: true } },
@@ -52,9 +53,10 @@ export async function GET(
 
 export async function PUT(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const body = await req.json();
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) {
@@ -62,7 +64,7 @@ export async function PUT(
     }
 
     const issue = await prisma.issue.update({
-      where: { displayId: params.id },
+      where: { displayId: id },
       data: parsed.data,
     });
 
@@ -74,10 +76,11 @@ export async function PUT(
 
 export async function DELETE(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await prisma.issue.delete({ where: { displayId: params.id } });
+    const { id } = await params;
+    await prisma.issue.delete({ where: { displayId: id } });
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Failed to delete issue" }, { status: 500 });
