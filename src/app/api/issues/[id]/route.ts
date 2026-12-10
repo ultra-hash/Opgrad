@@ -10,6 +10,7 @@ const updateSchema = z.object({
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
   assigneeId: z.uuid().nullable().optional(),
   labels: z.array(z.string()).optional(),
+  release: z.string().max(100).nullable().optional(),
   storyPoints: z.number().int().positive().optional(),
   dueDate: z.iso.datetime().optional(),
 });
@@ -76,6 +77,7 @@ export async function PUT(
         status: true,
         priority: true,
         assigneeId: true,
+        release: true,
         storyPoints: true,
         dueDate: true,
         labels: true,
@@ -148,6 +150,9 @@ export async function PUT(
         before.labels.join(", ") || null,
         data.labels.join(", ") || null
       );
+    }
+    if (data.release !== undefined) {
+      track("release", before.release ?? null, data.release ?? null);
     }
 
     const issue = await prisma.issue.update({

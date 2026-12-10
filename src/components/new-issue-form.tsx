@@ -22,6 +22,7 @@ const issueFormSchema = z.object({
   assigneeId: z.string(),
   reporterId: z.string(),
   parentIssueId: z.string(),
+  release: z.string().max(100, "Release must be 100 characters or less"),
   labelsText: z.string(),
   storyPoints: z
     .string()
@@ -85,6 +86,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
       assigneeId: "",
       reporterId: currentUserId,
       parentIssueId: "",
+      release: "",
       labelsText: "",
       storyPoints: "",
       dueDate: "",
@@ -108,6 +110,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
           assigneeId: data.assigneeId || undefined,
           reporterId: data.reporterId || undefined,
           parentIssueId: data.parentIssueId || undefined,
+          release: data.release.trim() || undefined,
           labels: data.labelsText
             .split(",")
             .map((l) => l.trim())
@@ -346,6 +349,26 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
           <p className="mt-1 text-xs text-muted-foreground">
             Nest this issue under an existing one (epic, story, or task).
           </p>
+        </div>
+
+        {/* Release */}
+        <div>
+          <label
+            htmlFor="release"
+            className="mb-1.5 block text-sm font-medium text-foreground"
+          >
+            Release
+          </label>
+          <input
+            id="release"
+            type="text"
+            placeholder="e.g. v1.0"
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+            {...register("release")}
+          />
+          {errors.release && (
+            <p className="mt-1 text-xs text-red-600">{errors.release.message}</p>
+          )}
         </div>
       </div>
 

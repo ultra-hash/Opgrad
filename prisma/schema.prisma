@@ -196,6 +196,7 @@ model Issue {
   assigneeId   String?
   reporterId   String?
   labels       String[]
+  release      String?      // release / fix version this issue belongs to
   storyPoints  Int?
   estimate     Int?         // original estimate in minutes
   originalEstimate String?  // remaining estimate

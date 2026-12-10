@@ -122,6 +122,7 @@ async function main() {
       assigneeId: developer.id,
       storyPoints: 8,
       labels: ["auth", "frontend"],
+      release: "v1.0",
       sortOrder: 2,
     },
     {
@@ -146,6 +147,7 @@ async function main() {
       status: "TO_DO",
       assigneeId: designer.id,
       labels: ["bug", "ui", "mobile"],
+      release: "v1.1",
       sortOrder: 4,
     },
     {
@@ -197,6 +199,7 @@ async function main() {
         status: issue.status as any,
         assigneeId: issue.assigneeId,
         labels: issue.labels,
+        release: issue.release,
         storyPoints: issue.storyPoints,
         sortOrder: issue.sortOrder,
       },
@@ -210,6 +213,7 @@ async function main() {
         status: issue.status as any,
         assigneeId: issue.assigneeId,
         labels: issue.labels,
+        release: issue.release,
         storyPoints: issue.storyPoints,
         sortOrder: issue.sortOrder,
         // Temporarily store parent display ID

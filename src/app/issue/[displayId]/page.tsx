@@ -12,6 +12,7 @@ import {
 import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
+import { ReleaseInput } from "@/components/release-input";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -88,6 +89,7 @@ const FIELD_LABELS: Record<string, string> = {
   priority: "Priority",
   title: "Title",
   assignee: "Assignee",
+  release: "Release",
   storyPoints: "Story points",
   dueDate: "Due date",
   labels: "Labels",
@@ -296,6 +298,13 @@ export default async function IssuePage({ params }: PageProps) {
               </DetailRow>
               <DetailRow label="Reporter">
                 {issue.reporter ? issue.reporter.name : "—"}
+              </DetailRow>
+              <DetailRow label="Release">
+                <ReleaseInput
+                  displayId={issue.displayId}
+                  release={issue.release}
+                  canEdit={!!currentUser}
+                />
               </DetailRow>
               <DetailRow label="Sprint">
                 {activeSprint ? (
