@@ -44,3 +44,6 @@ test-results/
 # IDE
 .vscode/
 .idea/
+
+# Prisma generated client
+src/generated/

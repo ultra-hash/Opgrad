@@ -3,7 +3,7 @@ import { z } from "zod";
 // ─── User ────────────────────────────────────────────────────────────────────
 
 export const createUserSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: z.email("Invalid email address"),
   name: z.string().min(1, "Name is required").max(100),
   password: z.string().min(8, "Password must be at least 8 characters"),
   role: z.enum(["ADMIN", "MEMBER", "GUEST"]).default("MEMBER"),
@@ -24,25 +24,25 @@ export const createProjectSchema = z.object({
   name: z.string().min(1, "Project name is required").max(200),
   description: z.string().max(1000).optional(),
   icon: z.string().max(50).optional(),
-  leadId: z.string().uuid().optional(),
+  leadId: z.uuid().optional(),
 });
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
 // ─── Issue ───────────────────────────────────────────────────────────────────
 
 export const createIssueSchema = z.object({
-  projectId: z.string().uuid(),
-  parentIssueId: z.string().uuid().optional(),
+  projectId: z.uuid(),
+  parentIssueId: z.uuid().optional(),
   type: z.enum(["EPIC", "STORY", "TASK", "BUG", "SUBTASK"]).default("TASK"),
   title: z.string().min(1, "Title is required").max(500),
   description: z.string().optional(),
   summary: z.string().max(200).optional(),
   priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).default("MEDIUM"),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).default("BACKLOG"),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.uuid().optional(),
   labels: z.array(z.string()).default([]),
   storyPoints: z.number().int().positive().optional(),
-  dueDate: z.string().datetime().optional(),
+  dueDate: z.iso.datetime().optional(),
   sortOrder: z.number().default(0),
 });
 export type CreateIssueInput = z.infer<typeof createIssueSchema>;
@@ -53,10 +53,10 @@ export const updateIssueSchema = z.object({
   summary: z.string().max(200).optional(),
   priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).optional(),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
-  assigneeId: z.string().uuid().nullable().optional(),
+  assigneeId: z.uuid().nullable().optional(),
   labels: z.array(z.string()).optional(),
   storyPoints: z.number().int().positive().optional(),
-  dueDate: z.string().datetime().optional(),
+  dueDate: z.iso.datetime().optional(),
   sortOrder: z.number().optional(),
 });
 export type UpdateIssueInput = z.infer<typeof updateIssueSchema>;
@@ -64,7 +64,7 @@ export type UpdateIssueInput = z.infer<typeof updateIssueSchema>;
 // ─── Comment ─────────────────────────────────────────────────────────────────
 
 export const createCommentSchema = z.object({
-  issueId: z.string().uuid(),
+  issueId: z.uuid(),
   body: z.string().min(1, "Comment is required").max(10000),
 });
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
@@ -72,10 +72,10 @@ export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 // ─── Sprint ──────────────────────────────────────────────────────────────────
 
 export const createSprintSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.uuid(),
   name: z.string().min(1, "Sprint name is required").max(100),
-  startDate: z.string().datetime().optional(),
-  endDate: z.string().datetime().optional(),
+  startDate: z.iso.datetime().optional(),
+  endDate: z.iso.datetime().optional(),
   goal: z.string().max(500).optional(),
 });
 export type CreateSprintInput = z.infer<typeof createSprintSchema>;

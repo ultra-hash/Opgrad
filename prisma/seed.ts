@@ -1,7 +1,11 @@
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { randomUUID } from "crypto";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
 
 async function main() {
   console.log("Seeding Opgrad database...");
@@ -153,11 +157,24 @@ async function main() {
     },
   ];
 
-  // First create issues without parent refs
+  // First create issues without parent refs (upsert keeps the seed idempotent)
   const issueIds = new Map<string, string>();
   for (const issue of issues) {
-    const created = await prisma.issue.create({
-      data: {
+    const saved = await prisma.issue.upsert({
+      where: { displayId: issue.displayId },
+      update: {
+        projectId: project.id,
+        type: issue.type as any,
+        title: issue.title,
+        description: issue.description,
+        priority: issue.priority as any,
+        status: issue.status as any,
+        assigneeId: issue.assigneeId,
+        labels: issue.labels,
+        storyPoints: issue.storyPoints,
+        sortOrder: issue.sortOrder,
+      },
+      create: {
         displayId: issue.displayId,
         projectId: project.id,
         type: issue.type as any,
@@ -173,7 +190,7 @@ async function main() {
         parentIssueId: undefined,
       },
     });
-    issueIds.set(issue.displayId, created.id);
+    issueIds.set(issue.displayId, saved.id);
   }
 
   // Now update parent issue references
@@ -190,44 +207,58 @@ async function main() {
   }
 
   // ─── Sprint ──────────────────────────────────────────────────────────────
-  const sprint = await prisma.sprint.create({
-    data: {
-      name: "Sprint 1 — Foundation",
-      status: "ACTIVE",
-      startDate: new Date(),
-      endDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 2 weeks
-      goal: "Set up auth, project CRUD, and issue board.",
-      projectId: project.id,
-      creatorId: admin.id,
-    },
+  const sprintName = "Sprint 1 — Foundation";
+  let sprint = await prisma.sprint.findFirst({
+    where: { projectId: project.id, name: sprintName },
   });
-
-  // Link some issues to the sprint
-  for (const displayId of ["DEMO-3", "DEMO-4", "DEMO-5"]) {
-    const issueId = issueIds.get(displayId);
-    if (issueId) {
-      await prisma.sprintIssue.create({
-        data: { sprintId: sprint.id, issueId, rank: Math.random() },
-      });
-    }
+  if (!sprint) {
+    sprint = await prisma.sprint.create({
+      data: {
+        name: sprintName,
+        status: "ACTIVE",
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 2 weeks
+        goal: "Set up auth, project CRUD, and issue board.",
+        projectId: project.id,
+        creatorId: admin.id,
+      },
+    });
   }
 
+  // Link some issues to the sprint (skipDuplicates keeps re-runs safe)
+  await prisma.sprintIssue.createMany({
+    data: ["DEMO-3", "DEMO-4", "DEMO-5"]
+      .map((displayId) => {
+        const issueId = issueIds.get(displayId);
+        return issueId ? { sprintId: sprint!.id, issueId, rank: Math.random() } : null;
+      })
+      .filter((d): d is { sprintId: string; issueId: string; rank: number } => d !== null),
+    skipDuplicates: true,
+  });
+
   // ─── Comments ────────────────────────────────────────────────────────────
-  await prisma.comment.create({
-    data: {
+  const comments = [
+    {
       issueId: issueIds.get("DEMO-1")!,
       userId: admin.id,
       body: "This is the main epic for our platform. Let's make Opgrad even better than the original!",
     },
-  });
-
-  await prisma.comment.create({
-    data: {
+    {
       issueId: issueIds.get("DEMO-4")!,
       userId: designer.id,
       body: "I can reproduce this on Chrome mobile. Looks like a CSS positioning issue with the form container.",
     },
-  });
+  ];
+
+  for (const comment of comments) {
+    const existing = await prisma.comment.findFirst({
+      where: { issueId: comment.issueId, userId: comment.userId, body: comment.body },
+      select: { id: true },
+    });
+    if (!existing) {
+      await prisma.comment.create({ data: comment });
+    }
+  }
 
   console.log(`✅ Seeded ${issues.length} issues, 1 sprint, 2 comments`);
   console.log("🔑 Demo credentials:");

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import {
@@ -67,10 +68,14 @@ export default async function Home() {
           {project.lead && (
             <span className="flex items-center gap-1">
               {project.lead.avatarUrl ? (
-                <img
+                // unoptimized: avatar URLs are user-supplied with unknown domains
+                <Image
                   src={project.lead.avatarUrl}
                   alt={project.lead.name}
+                  width={20}
+                  height={20}
                   className="h-5 w-5 rounded-full"
+                  unoptimized
                 />
               ) : (
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">

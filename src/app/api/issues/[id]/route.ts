@@ -7,10 +7,10 @@ const updateSchema = z.object({
   description: z.string().optional(),
   priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).optional(),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
-  assigneeId: z.string().uuid().nullable().optional(),
+  assigneeId: z.uuid().nullable().optional(),
   labels: z.array(z.string()).optional(),
   storyPoints: z.number().int().positive().optional(),
-  dueDate: z.string().datetime().optional(),
+  dueDate: z.iso.datetime().optional(),
 });
 
 export async function GET(
@@ -60,7 +60,7 @@ export async function PUT(
     const body = await req.json();
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
 
     const issue = await prisma.issue.update({

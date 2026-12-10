@@ -3,17 +3,17 @@ import { z } from "zod";
 import prisma from "@/lib/db";
 
 const createSchema = z.object({
-  projectId: z.string().uuid(),
-  parentIssueId: z.string().uuid().optional(),
+  projectId: z.uuid(),
+  parentIssueId: z.uuid().optional(),
   type: z.enum(["EPIC", "STORY", "TASK", "BUG", "SUBTASK"]).default("TASK"),
   title: z.string().min(1).max(500),
   description: z.string().optional(),
   priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).default("MEDIUM"),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).default("BACKLOG"),
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.uuid().optional(),
   labels: z.array(z.string()).default([]),
   storyPoints: z.number().int().positive().optional(),
-  dueDate: z.string().datetime().optional(),
+  dueDate: z.iso.datetime().optional(),
 });
 
 export async function GET(req: Request) {
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
 
     // Generate display ID

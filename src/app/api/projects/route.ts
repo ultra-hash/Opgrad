@@ -7,7 +7,7 @@ const createSchema = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(1000).optional(),
   icon: z.string().max(50).optional(),
-  leadId: z.string().uuid().optional(),
+  leadId: z.uuid().optional(),
 });
 
 export async function GET() {
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.errors }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
 
     const project = await prisma.project.create({
