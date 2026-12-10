@@ -1,4 +1,4 @@
-// Karya — Project Management Database Schema
+// Opgrad — Project Management Database Schema
 //
 // Core entities: Project → Issue (subtasks, stories, bugs, tasks, epics)
 // Supporting: Users, Comments, Labels, Sprints, Boards, Workflows

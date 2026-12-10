@@ -4,15 +4,15 @@ import { randomUUID } from "crypto";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Seeding Karya database...");
+  console.log("Seeding Opgrad database...");
 
   // ─── Users ───────────────────────────────────────────────────────────────
   const admin = await prisma.user.upsert({
-    where: { email: "admin@karya.dev" },
+    where: { email: "admin@opgrad.dev" },
     update: {},
     create: {
       id: randomUUID(),
-      email: "admin@karya.dev",
+      email: "admin@opgrad.dev",
       name: "Admin User",
       role: "ADMIN",
       password: "hashed_admin_password", // In production, hash with bcrypt
@@ -20,11 +20,11 @@ async function main() {
   });
 
   const developer = await prisma.user.upsert({
-    where: { email: "dev@karya.dev" },
+    where: { email: "dev@opgrad.dev" },
     update: {},
     create: {
       id: randomUUID(),
-      email: "dev@karya.dev",
+      email: "dev@opgrad.dev",
       name: "Dev User",
       role: "MEMBER",
       password: "hashed_dev_password",
@@ -32,11 +32,11 @@ async function main() {
   });
 
   const designer = await prisma.user.upsert({
-    where: { email: "designer@karya.dev" },
+    where: { email: "designer@opgrad.dev" },
     update: {},
     create: {
       id: randomUUID(),
-      email: "designer@karya.dev",
+      email: "designer@opgrad.dev",
       name: "Designer User",
       role: "MEMBER",
       password: "hashed_designer_password",
@@ -50,8 +50,8 @@ async function main() {
     create: {
       id: randomUUID(),
       key: "DEMO",
-      name: "Karya Demo",
-      description: "A demo project showcasing Karya features.",
+      name: "Opgrad Demo",
+      description: "A demo project showcasing Opgrad features.",
       icon: "🚀",
       leadId: admin.id,
     },
@@ -217,7 +217,7 @@ async function main() {
     data: {
       issueId: issueIds.get("DEMO-1")!,
       userId: admin.id,
-      body: "This is the main epic for our platform. Let's make Karya even better than the original!",
+      body: "This is the main epic for our platform. Let's make Opgrad even better than the original!",
     },
   });
 
@@ -231,9 +231,9 @@ async function main() {
 
   console.log(`✅ Seeded ${issues.length} issues, 1 sprint, 2 comments`);
   console.log("🔑 Demo credentials:");
-  console.log("   admin@karya.dev / password");
-  console.log("   dev@karya.dev / password");
-  console.log("   designer@karya.dev / password");
+  console.log("   admin@opgrad.dev / password");
+  console.log("   dev@opgrad.dev / password");
+  console.log("   designer@opgrad.dev / password");
   console.log("Seeding complete.");
 }
 

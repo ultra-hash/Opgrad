@@ -1,4 +1,4 @@
-# 🚀 Karya
+# 🚀 Opgrad
 
 An open-source project management tool built with **Next.js 15** — smarter project management with a better user experience.
 
@@ -68,14 +68,14 @@ Visit [http://localhost:3000](http://localhost:3000)
 
 | Email | Password | Role |
 |-------|----------|------|
-| admin@karya.dev | password | Admin |
-| dev@karya.dev | password | Member |
-| designer@karya.dev | password | Member |
+| admin@opgrad.dev | password | Admin |
+| dev@opgrad.dev | password | Member |
+| designer@opgrad.dev | password | Member |
 
 ## 📁 Project Structure
 
 ```
-karya/
+opgrad/
 ├── prisma/
 │   ├── schema.prisma       # Database schema
 │   └── seed.ts             # Demo data
@@ -166,4 +166,4 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ---
 
-Built with ❤️ by the Karya community
+Built with ❤️ by the Opgrad community

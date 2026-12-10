@@ -3,8 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Karya — Smarter Project Management",
-    template: "%s | Karya",
+    default: "Opgrad — Smarter Project Management",
+    template: "%s | Opgrad",
   },
   description:
     "An open-source project management tool with a better user experience. Manage projects, track issues, and collaborate with your team.",
@@ -16,9 +16,9 @@ export const metadata: Metadata = {
     "kanban",
     "open source",
   ],
-  authors: [{ name: "Karya Contributors" }],
+  authors: [{ name: "Opgrad Contributors" }],
   openGraph: {
-    title: "Karya — Smarter Project Management",
+    title: "Opgrad — Smarter Project Management",
     description:
       "An open-source project management tool with a better user experience.",
     type: "website",

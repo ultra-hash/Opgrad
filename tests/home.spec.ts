@@ -5,8 +5,8 @@ test.describe('Home Page', () => {
     await page.goto('/');
   });
 
-  test('should display the Karya branding', async ({ page }) => {
-    await expect(page.locator('h1')).toContainText('Karya');
+  test('should display the Opgrad branding', async ({ page }) => {
+    await expect(page.locator('h1')).toContainText('Opgrad');
   });
 
   test('should have a New Project button', async ({ page }) => {

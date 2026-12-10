@@ -1,13 +1,13 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: karya-db
+    container_name: opgrad-db
     restart: unless-stopped
     env_file: .env
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: karya
+      POSTGRES_DB: opgrad
     ports:
       - "5432:5432"
     volumes:
@@ -23,7 +23,7 @@ services:
     build:
       context: "."
       dockerfile: "Dockerfile"
-    container_name: karya-app
+    container_name: opgrad-app
     restart: unless-stopped
     ports:
       - "3000:3000"
