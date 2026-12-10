@@ -9,6 +9,11 @@ import {
   PriorityLabel,
   LabelPill,
 } from "@/components/issue-badges";
+import { DeleteButton } from "@/components/delete-button";
+import { StatusSelect } from "@/components/status-select";
+import { AssigneeSelect } from "@/components/assignee-select";
+import { CommentsSection, type CommentNode } from "@/components/comments-section";
+import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
   params: Promise<{ displayId: string }>;
@@ -31,13 +36,34 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  status: "Status",
+  priority: "Priority",
+  title: "Title",
+  assignee: "Assignee",
+  storyPoints: "Story points",
+  dueDate: "Due date",
+  labels: "Labels",
+};
+
 export default async function IssuePage({ params }: PageProps) {
   const { displayId } = await params;
 
   const issue = await prisma.issue.findUnique({
     where: { displayId },
     include: {
-      project: { select: { id: true, key: true, name: true, icon: true } },
+      project: {
+        select: {
+          id: true,
+          key: true,
+          name: true,
+          icon: true,
+          members: {
+            include: { user: { select: { id: true, name: true } } },
+            orderBy: { userId: "asc" },
+          },
+        },
+      },
       assignee: { select: { name: true, email: true, avatarUrl: true } },
       reporter: { select: { name: true, email: true, avatarUrl: true } },
       parentIssue: { select: { displayId: true, title: true } },
@@ -52,12 +78,42 @@ export default async function IssuePage({ params }: PageProps) {
         include: { user: { select: { name: true, avatarUrl: true } } },
         orderBy: { createdAt: "asc" },
       },
+      history: {
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        include: { user: { select: { name: true } } },
+      },
     },
   });
 
   if (!issue) {
     notFound();
   }
+
+  // Build the reply tree (top-level comments with nested replies)
+  const nodes = new Map<string, CommentNode>();
+  for (const c of issue.comments) {
+    nodes.set(c.id, {
+      id: c.id,
+      body: c.body,
+      createdAt: c.createdAt.toISOString(),
+      user: { name: c.user.name },
+      replies: [],
+    });
+  }
+  const rootComments: CommentNode[] = [];
+  for (const c of issue.comments) {
+    const node = nodes.get(c.id)!;
+    const parent = c.parentCommentId ? nodes.get(c.parentCommentId) : undefined;
+    if (parent) {
+      parent.replies.push(node);
+    } else {
+      rootComments.push(node);
+    }
+  }
+
+  // Comment author identity comes from the session
+  const currentUser = await getCurrentUser();
 
   const activeSprint = issue.sprints.find(
     (si) => si.sprint.status === "ACTIVE" || si.sprint.status === "PLANNING"
@@ -144,52 +200,38 @@ export default async function IssuePage({ params }: PageProps) {
           )}
 
           {/* Comments */}
-          <section className="mt-6">
-            <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
-              Comments ({issue.comments.length})
-            </h2>
-            {issue.comments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No comments yet.</p>
-            ) : (
-              <ul className="space-y-4">
-                {issue.comments.map((comment) => (
-                  <li key={comment.id} className="flex gap-3">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
-                      {comment.user.name[0]}
-                    </span>
-                    <div className="flex-1 rounded-lg border bg-card p-3">
-                      <div className="mb-1 flex items-center gap-2 text-xs">
-                        <span className="font-medium">{comment.user.name}</span>
-                        <span className="text-muted-foreground">
-                          {formatDate(comment.createdAt)}
-                        </span>
-                      </div>
-                      <p className="whitespace-pre-wrap text-sm">{comment.body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <CommentsSection
+            issueId={issue.id}
+            currentUser={currentUser ? { id: currentUser.id, name: currentUser.name } : null}
+            comments={rootComments}
+          />
         </div>
 
         {/* Sidebar */}
-        <aside>
+        <aside className="space-y-4">
           <div className="rounded-lg border bg-card p-4">
             <h3 className="mb-1 text-sm font-semibold">Details</h3>
             <div className="divide-y">
               <DetailRow label="Status">
-                <StatusBadge status={issue.status} />
+                <StatusSelect
+                  displayId={issue.displayId}
+                  status={issue.status}
+                  canEdit={!!currentUser}
+                />
               </DetailRow>
               <DetailRow label="Priority">
                 <PriorityLabel priority={issue.priority} />
               </DetailRow>
               <DetailRow label="Assignee">
-                {issue.assignee ? (
-                  issue.assignee.name
-                ) : (
-                  <span className="text-muted-foreground">Unassigned</span>
-                )}
+                <AssigneeSelect
+                  displayId={issue.displayId}
+                  assigneeId={issue.assigneeId}
+                  members={issue.project.members.map((m) => ({
+                    id: m.user.id,
+                    name: m.user.name,
+                  }))}
+                  canEdit={!!currentUser}
+                />
               </DetailRow>
               <DetailRow label="Reporter">
                 {issue.reporter ? issue.reporter.name : "—"}
@@ -217,6 +259,46 @@ export default async function IssuePage({ params }: PageProps) {
               <DetailRow label="Created">{formatDate(issue.createdAt)}</DetailRow>
               <DetailRow label="Updated">{formatDate(issue.updatedAt)}</DetailRow>
             </div>
+          </div>
+
+          {/* Activity */}
+          {issue.history.length > 0 && (
+            <div className="rounded-lg border bg-card p-4">
+              <h3 className="mb-2 text-sm font-semibold">Activity</h3>
+              <ul className="space-y-2.5">
+                {issue.history.map((entry) => (
+                  <li key={entry.id} className="text-xs" data-testid="activity-entry">
+                    <p>
+                      <span className="font-medium">
+                        {FIELD_LABELS[entry.field] ?? entry.field}
+                      </span>{" "}
+                      <span className="text-muted-foreground">
+                        {entry.oldValue ?? "—"} → {entry.newValue ?? "—"}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-muted-foreground">
+                      {entry.user?.name ?? "Someone"} · {formatDate(entry.createdAt)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Danger zone */}
+          <div className="rounded-lg border border-red-200 p-4 dark:border-red-900/40">
+            <h3 className="mb-2 text-sm font-semibold text-red-600 dark:text-red-400">
+              Danger Zone
+            </h3>
+            <DeleteButton
+              endpoint={`/api/issues/${issue.displayId}`}
+              confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
+              label="Delete Issue"
+              successRedirect={`/project/${issue.project.key}`}
+              className="w-full rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
+            >
+              🗑 Delete Issue
+            </DeleteButton>
           </div>
         </aside>
       </div>

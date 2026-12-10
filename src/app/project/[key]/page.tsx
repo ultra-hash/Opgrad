@@ -8,6 +8,10 @@ import {
   TypeIcon,
   PriorityDot,
 } from "@/components/issue-badges";
+import { DeleteButton } from "@/components/delete-button";
+import { StatusSelect } from "@/components/status-select";
+import { AssigneeSelect } from "@/components/assignee-select";
+import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
   params: Promise<{ key: string }>;
@@ -23,6 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProjectPage({ params }: PageProps) {
   const { key } = await params;
+  const currentUser = await getCurrentUser();
 
   const project = await prisma.project.findUnique({
     where: { key },
@@ -43,6 +48,11 @@ export default async function ProjectPage({ params }: PageProps) {
   if (!project) {
     notFound();
   }
+
+  const members = project.members.map((m) => ({
+    id: m.userId,
+    name: m.user.name,
+  }));
 
   const issues = await prisma.issue.findMany({
     where: { projectId: project.id },
@@ -88,6 +98,17 @@ export default async function ProjectPage({ params }: PageProps) {
               {project.key} · {project._count.issues} issues
             </span>
           </div>
+          <div className="ml-auto">
+            <DeleteButton
+              endpoint={`/api/projects/${project.id}`}
+              confirmMessage={`Delete project "${project.name}" (${project.key})?\n\nThis permanently deletes the project and all of its ${project._count.issues} issues, sprints, and boards. This cannot be undone.`}
+              label="Delete Project"
+              successRedirect="/"
+              className="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
+            >
+              🗑 Delete Project
+            </DeleteButton>
+          </div>
         </div>
 
         {project.description && (
@@ -112,10 +133,25 @@ export default async function ProjectPage({ params }: PageProps) {
       <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
         {/* Issues */}
         <div>
-          <h2 className="mb-4 text-xl font-semibold">Issues</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-xl font-semibold">Issues</h2>
+            <Link
+              href={`/project/${project.key}/new-issue`}
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              + New Issue
+            </Link>
+          </div>
           {issues.length === 0 ? (
             <div className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
-              No issues in this project yet.
+              No issues in this project yet.{" "}
+              <Link
+                href={`/project/${project.key}/new-issue`}
+                className="font-medium text-primary hover:underline"
+              >
+                Create the first one
+              </Link>
+              .
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
@@ -129,6 +165,9 @@ export default async function ProjectPage({ params }: PageProps) {
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Assignee</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Updated</th>
+                    <th className="px-4 py-3">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -159,17 +198,33 @@ export default async function ProjectPage({ params }: PageProps) {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <StatusBadge status={issue.status} />
+                        <StatusSelect
+                          displayId={issue.displayId}
+                          status={issue.status}
+                          canEdit={!!currentUser}
+                        />
                       </td>
                       <td className="px-4 py-3 hidden md:table-cell">
-                        {issue.assignee ? (
-                          <span className="text-xs">{issue.assignee.name}</span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">Unassigned</span>
-                        )}
+                        <AssigneeSelect
+                          displayId={issue.displayId}
+                          assigneeId={issue.assigneeId}
+                          members={members}
+                          canEdit={!!currentUser}
+                          className="w-28 rounded-md border bg-background px-1.5 py-1 text-xs outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50"
+                        />
                       </td>
                       <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
                         {formatDate(issue.updatedAt)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <DeleteButton
+                          endpoint={`/api/issues/${issue.displayId}`}
+                          confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
+                          label={`Delete ${issue.displayId}`}
+                          className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                        >
+                          🗑
+                        </DeleteButton>
                       </td>
                     </tr>
                   ))}

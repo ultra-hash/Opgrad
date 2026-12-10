@@ -3,9 +3,9 @@ import { test, expect } from "@playwright/test";
 test.describe("Project Detail Page", () => {
   test("should navigate from home project card to project page", async ({ page }) => {
     await page.goto("/");
-    // Click the first project card link
-    await page.locator('a[href^="/project/"]:not([href="/project/new"])').first().click();
-    await expect(page).toHaveURL(/\/project\/[A-Z]+/);
+    // Click the seeded demo project card (stable data, unlike freshly created projects)
+    await page.getByRole("link", { name: "Opgrad Demo" }).click();
+    await expect(page).toHaveURL("/project/DEMO");
     // Project heading + issues section should render
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Issues" })).toBeVisible();
@@ -24,9 +24,10 @@ test.describe("Project Detail Page", () => {
 test.describe("Issue Detail Page", () => {
   test("should navigate from home issues table to issue page", async ({ page }) => {
     await page.goto("/");
-    // Click the first issue link in the Recent Issues table
-    await page.locator('a[href^="/issue/"]').first().click();
-    await expect(page).toHaveURL(/\/issue\/[A-Z]+-\d+/);
+    // Click a link to the seeded DEMO-1 issue (stable data — ephemeral test
+    // issues created/deleted by other specs also match /issue/DEMO-*)
+    await page.locator('a[href="/issue/DEMO-1"]').first().click();
+    await expect(page).toHaveURL("/issue/DEMO-1");
     // Issue details sidebar should render
     await expect(page.getByRole("heading", { name: "Details" })).toBeVisible();
     await expect(page.getByText("Priority")).toBeVisible();
@@ -36,10 +37,9 @@ test.describe("Issue Detail Page", () => {
   });
 
   test("issue page links back to its project via breadcrumb", async ({ page }) => {
-    // Grab a real issue displayId from the API
-    const res = await page.request.get("/api/issues?limit=1");
-    const issues = await res.json();
-    const displayId = issues[0].displayId as string;
+    // Use the seeded DEMO-1 issue (stable data — ephemeral test issues are
+    // created/deleted concurrently by other specs)
+    const displayId = "DEMO-1";
 
     await page.goto(`/issue/${displayId}`);
     // Breadcrumb project link should navigate to the project page

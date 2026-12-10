@@ -1,0 +1,152 @@
+import {
+  test,
+  expect,
+  type APIRequestContext,
+} from "@playwright/test";
+import { apiLogin, uiLogin } from "./helpers";
+
+async function createThrowawayIssue(
+  request: APIRequestContext,
+  title: string
+): Promise<{ id: string; displayId: string; status: string }> {
+  const projects = await (await request.get("/api/projects")).json();
+  const demo = projects.find((p: { key: string }) => p.key === "DEMO");
+  expect(demo).toBeDefined();
+  const res = await request.post("/api/issues", {
+    data: { projectId: demo.id, title, type: "TASK" },
+  });
+  expect(res.ok()).toBeTruthy();
+  return res.json() as Promise<{ id: string; displayId: string; status: string }>;
+}
+
+test.describe("Status Updates", () => {
+  test("PUT /api/issues requires authentication", async ({ request }) => {
+    const res = await request.put("/api/issues/DEMO-1", {
+      data: { status: "DONE" },
+    });
+    expect(res.status()).toBe(401);
+  });
+
+  test("PUT status updates the issue and records history", async ({
+    request,
+  }) => {
+    await apiLogin(request);
+    const issue = await createThrowawayIssue(
+      request,
+      `Status API ${Date.now()}`
+    );
+    try {
+      const res = await request.put(`/api/issues/${issue.displayId}`, {
+        data: { status: "IN_PROGRESS" },
+      });
+      expect(res.ok()).toBeTruthy();
+      const updated = await res.json();
+      expect(updated.status).toBe("IN_PROGRESS");
+
+      const detail = await (
+        await request.get(`/api/issues/${issue.displayId}`)
+      ).json();
+      const statusEntry = detail.history.find(
+        (h: { field: string }) => h.field === "status"
+      );
+      expect(statusEntry).toBeDefined();
+      expect(statusEntry.oldValue).toBe(issue.status);
+      expect(statusEntry.newValue).toBe("IN_PROGRESS");
+      expect(statusEntry.user.name).toBe("Admin User");
+    } finally {
+      await request.delete(`/api/issues/${issue.displayId}`);
+    }
+  });
+
+  test("PUT with an unchanged status records no history", async ({
+    request,
+  }) => {
+    await apiLogin(request);
+    const issue = await createThrowawayIssue(
+      request,
+      `Status Noop ${Date.now()}`
+    );
+    try {
+      const res = await request.put(`/api/issues/${issue.displayId}`, {
+        data: { status: issue.status },
+      });
+      expect(res.ok()).toBeTruthy();
+
+      const detail = await (
+        await request.get(`/api/issues/${issue.displayId}`)
+      ).json();
+      expect(detail.history).toHaveLength(0);
+    } finally {
+      await request.delete(`/api/issues/${issue.displayId}`);
+    }
+  });
+
+  test("issue page status select updates the issue and shows activity", async ({
+    page,
+    request,
+  }) => {
+    await apiLogin(request);
+    const issue = await createThrowawayIssue(
+      request,
+      `Status UI ${Date.now()}`
+    );
+    try {
+      await uiLogin(page);
+      await page.goto(`/issue/${issue.displayId}`);
+
+      const select = page.getByLabel(`Status for ${issue.displayId}`);
+      await select.selectOption("DONE");
+      await expect(select).toHaveValue("DONE");
+
+      // Activity feed should show the status change
+      await expect(page.getByTestId("activity-entry").first()).toContainText(
+        "Status"
+      );
+    } finally {
+      await request.delete(`/api/issues/${issue.displayId}`);
+    }
+  });
+
+  test("project page inline status select updates a row", async ({
+    page,
+    request,
+  }) => {
+    await apiLogin(request);
+    const issue = await createThrowawayIssue(
+      request,
+      `Status Row ${Date.now()}`
+    );
+    try {
+      await uiLogin(page);
+      await page.goto("/project/DEMO");
+
+      const row = page.locator("tr", {
+        has: page.getByText(issue.displayId, { exact: true }),
+      });
+      const select = row.getByLabel(`Status for ${issue.displayId}`);
+      await select.selectOption("IN_REVIEW");
+      await expect(select).toHaveValue("IN_REVIEW");
+    } finally {
+      await request.delete(`/api/issues/${issue.displayId}`);
+    }
+  });
+
+  test("anonymous visitors see a badge instead of a select", async ({
+    page,
+    request,
+  }) => {
+    await apiLogin(request); // only needed to create the throwaway issue
+    const issue = await createThrowawayIssue(
+      request,
+      `Status Anon ${Date.now()}`
+    );
+    try {
+      await page.goto(`/issue/${issue.displayId}`);
+      await expect(
+        page.getByLabel(`Status for ${issue.displayId}`)
+      ).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/issues/${issue.displayId}`);
+    }
+  });
+});

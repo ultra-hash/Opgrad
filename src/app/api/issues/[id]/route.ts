@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
+import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 
 const updateSchema = z.object({
   title: z.string().max(500).optional(),
@@ -36,6 +37,7 @@ export async function GET(
         history: {
           orderBy: { createdAt: "desc" },
           take: 20,
+          include: { user: { select: { name: true } } },
         },
         _count: { select: { subtasks: true, comments: true } },
       },
@@ -56,6 +58,9 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return unauthorizedResponse();
+
     const { id } = await params;
     const body = await req.json();
     const parsed = updateSchema.safeParse(body);
@@ -63,10 +68,96 @@ export async function PUT(
       return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
 
+    const current = await prisma.issue.findUnique({
+      where: { displayId: id },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        priority: true,
+        assigneeId: true,
+        storyPoints: true,
+        dueDate: true,
+        labels: true,
+        assignee: { select: { name: true } },
+      },
+    });
+    if (!current) {
+      return NextResponse.json({ error: "Issue not found" }, { status: 404 });
+    }
+
+    // Narrowed copies for use inside the track() closure below
+    const before = current;
+    const actorId = currentUser.id;
+
+    const data = parsed.data;
+
+    // Build an audit trail of changed fields for IssueHistory
+    const historyEntries: {
+      issueId: string;
+      userId: string;
+      field: string;
+      oldValue: string | null;
+      newValue: string | null;
+    }[] = [];
+
+    function track(field: string, oldValue: string | null, newValue: string | null) {
+      if (oldValue !== newValue) {
+        historyEntries.push({
+          issueId: before.id,
+          userId: actorId,
+          field,
+          oldValue,
+          newValue,
+        });
+      }
+    }
+
+    if (data.status !== undefined) track("status", before.status, data.status);
+    if (data.priority !== undefined) track("priority", before.priority, data.priority);
+    if (data.title !== undefined) track("title", before.title, data.title);
+    if (data.assigneeId !== undefined) {
+      const oldName = before.assignee?.name ?? "Unassigned";
+      let newName = "Unassigned";
+      if (data.assigneeId) {
+        const assignee = await prisma.user.findUnique({
+          where: { id: data.assigneeId },
+          select: { name: true },
+        });
+        newName = assignee?.name ?? "Unknown";
+      }
+      track("assignee", oldName, newName);
+    }
+    if (data.storyPoints !== undefined) {
+      track(
+        "storyPoints",
+        before.storyPoints != null ? String(before.storyPoints) : null,
+        data.storyPoints != null ? String(data.storyPoints) : null
+      );
+    }
+    if (data.dueDate !== undefined) {
+      track(
+        "dueDate",
+        before.dueDate ? before.dueDate.toISOString() : null,
+        data.dueDate ?? null
+      );
+    }
+    if (data.labels !== undefined) {
+      track(
+        "labels",
+        before.labels.join(", ") || null,
+        data.labels.join(", ") || null
+      );
+    }
+
     const issue = await prisma.issue.update({
       where: { displayId: id },
-      data: parsed.data,
+      data,
     });
+
+    if (historyEntries.length > 0) {
+      await prisma.issueHistory.createMany({ data: historyEntries });
+    }
 
     return NextResponse.json(issue);
   } catch {
@@ -79,6 +170,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return unauthorizedResponse();
+
     const { id } = await params;
     await prisma.issue.delete({ where: { displayId: id } });
     return NextResponse.json({ success: true });
