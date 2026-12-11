@@ -99,14 +99,15 @@ function initialsOf(name: string): string {
 
 /**
  * Assignee rendered as a bordered chip with an initials avatar instead of
- * bare text, so every row shows the same box shape. Unassigned gets a
- * dashed variant to keep the geometry identical.
+ * bare text. The chip fills its (fixed-width) column slot so every box in a
+ * list has identical width regardless of name length; long names truncate.
+ * Unassigned gets a dashed variant to keep the geometry identical.
  */
 export function AssigneeChip({ name }: { name: string | null }) {
   return (
     <span
       title={name ?? "Unassigned"}
-      className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs ${
+      className={`inline-flex w-full max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs ${
         name
           ? "border-border bg-muted/40 text-foreground"
           : "border-dashed border-border bg-transparent text-muted-foreground"
