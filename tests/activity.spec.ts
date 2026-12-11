@@ -40,10 +40,42 @@ test.describe("Issue activity pagination", () => {
     const showMore = page.getByTestId("activity-show-more");
     await expect(showMore).toContainText("(2)");
 
-    // Reveal the rest — the button disappears once everything is shown
+    // Reveal the rest — Show more disappears, Show less appears
     await showMore.click();
     await expect(entries).toHaveCount(12);
     await expect(page.getByTestId("activity-show-more")).toHaveCount(0);
+    const showLess = page.getByTestId("activity-show-less");
+    await expect(showLess).toBeVisible();
+
+    // Collapse back to the default page
+    await showLess.click();
+    await expect(entries).toHaveCount(10);
+    await expect(page.getByTestId("activity-show-less")).toHaveCount(0);
+    await expect(page.getByTestId("activity-show-more")).toContainText("(2)");
+
+    // Cleanup
+    const del = await request.delete(`/api/issues/${issue.displayId}`);
+    expect(del.ok()).toBeTruthy();
+  });
+
+  test("activity section stays visible with an empty state for new issues", async ({
+    page,
+    request,
+  }) => {
+    await apiLogin(request);
+    const demoId = await getDemoProjectId(request);
+
+    const res = await request.post("/api/issues", {
+      data: { projectId: demoId, title: `No activity ${Date.now()}` },
+    });
+    expect(res.ok()).toBeTruthy();
+    const issue = (await res.json()) as { displayId: string };
+
+    await page.goto(`/issue/${issue.displayId}`);
+
+    await expect(page.getByText("Activity", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("activity-empty")).toBeVisible();
+    await expect(page.getByTestId("activity-entry")).toHaveCount(0);
 
     // Cleanup
     const del = await request.delete(`/api/issues/${issue.displayId}`);
