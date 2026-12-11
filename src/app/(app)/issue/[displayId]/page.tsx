@@ -43,7 +43,7 @@ function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?: numbe
               <span key={i} aria-hidden="true" className="w-6 shrink-0 border-l" />
             ))}
             <div
-              className="flex flex-1 items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30"
+              className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30"
               data-testid={`subtask-row-${node.displayId}`}
               data-depth={depth}
             >

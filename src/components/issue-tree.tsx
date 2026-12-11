@@ -35,7 +35,7 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
         {Array.from({ length: depth }).map((_, i) => (
           <span key={i} aria-hidden="true" className="w-6 shrink-0 border-l" />
         ))}
-        <div className="flex flex-1 items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30">
+        <div className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30">
           {hasChildren ? (
             <button
               type="button"
