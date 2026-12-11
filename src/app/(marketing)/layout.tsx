@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { RocketLaunchIcon } from "@phosphor-icons/react/ssr";
 import { GitHubIcon } from "@/components/github-icon";
+import { getCurrentUser } from "@/lib/auth";
+import { LogoutButton } from "@/components/logout-button";
 
 const GITHUB_URL = "https://github.com/opgrad/opgrad";
 
 // Marketing shell for the landing page. Warm monochrome, paper-white
 // background, hairline borders, and a single near-black accent.
-export default function MarketingLayout({
+export default async function MarketingLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const user = await getCurrentUser();
   return (
     <div className="min-h-screen bg-background text-muted-foreground antialiased">
       {/* ─── Header ─────────────────────────────────────────────────── */}
@@ -44,18 +47,41 @@ export default function MarketingLayout({
             >
               <GitHubIcon className="h-4 w-4" />
             </Link>
-            <Link
-              href="/login"
-              className="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:text-foreground"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
-            >
-              Get started
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  className="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:text-foreground"
+                >
+                  Dashboard
+                </Link>
+                <span className="hidden items-center gap-2 sm:flex" title={user.name}>
+                  <span
+                    aria-hidden
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground"
+                  >
+                    {user.name[0]}
+                  </span>
+                  <span className="text-sm font-medium text-foreground">{user.name}</span>
+                </span>
+                <LogoutButton />
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:text-foreground"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/register"
+                  className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -111,16 +137,26 @@ export default function MarketingLayout({
                     GitHub
                   </a>
                 </li>
-                <li>
-                  <Link href="/login" className="transition-colors hover:text-foreground">
-                    Sign in
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/register" className="transition-colors hover:text-foreground">
-                    Get started
-                  </Link>
-                </li>
+                {user ? (
+                  <li>
+                    <Link href="/dashboard" className="transition-colors hover:text-foreground">
+                      Dashboard
+                    </Link>
+                  </li>
+                ) : (
+                  <>
+                    <li>
+                      <Link href="/login" className="transition-colors hover:text-foreground">
+                        Sign in
+                      </Link>
+                    </li>
+                    <li>
+                      <Link href="/register" className="transition-colors hover:text-foreground">
+                        Get started
+                      </Link>
+                    </li>
+                  </>
+                )}
               </ul>
             </nav>
           </div>
