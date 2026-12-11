@@ -1,5 +1,5 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
-import { apiLogin, uiLogin } from "./helpers";
+import { apiLogin, uiLogin, revealAll } from "./helpers";
 
 async function createIssue(
   request: APIRequestContext,
@@ -50,6 +50,7 @@ test.describe("Issue Tree", () => {
     try {
       await uiLogin(page);
       await page.goto(`/project/DEMO`);
+      await revealAll(page);
 
       const tree = page.getByTestId("issue-tree");
       await expect(tree).toBeVisible();

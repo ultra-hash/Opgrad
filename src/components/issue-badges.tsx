@@ -88,6 +88,9 @@ export const LIST_WIDTHS = {
   assignee: "w-40",
 } as const;
 
+/** Default number of rows a task list renders before disclosing more. */
+export const LIST_LIMIT = 25;
+
 function initialsOf(name: string): string {
   return name
     .split(/\s+/)

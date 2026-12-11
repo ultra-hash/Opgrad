@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { revealAll } from "./helpers";
 
 test.describe("Project Views", () => {
   test("view toggle offers List, Release and Sprints", async ({ page }) => {
@@ -17,6 +18,7 @@ test.describe("Project Views", () => {
 
   test("release view groups issues by release", async ({ page }) => {
     await page.goto("/project/DEMO?view=release");
+  await revealAll(page);
 
     const groups = page.getByTestId("issue-groups");
     await expect(groups).toBeVisible();
@@ -43,6 +45,7 @@ test.describe("Project Views", () => {
 
   test("sprints view groups issues by sprint", async ({ page }) => {
     await page.goto("/project/DEMO?view=sprints");
+  await revealAll(page);
 
     const groups = page.getByTestId("issue-groups");
     await expect(groups).toBeVisible();

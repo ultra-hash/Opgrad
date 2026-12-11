@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS } from "@/components/issue-badges";
+import { useState } from "react";
+import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
+import { ShowMoreControl } from "@/components/show-more";
 
 export interface GroupedIssue {
   id: string;
@@ -21,8 +25,8 @@ export interface IssueGroup {
 
 /**
  * Groups issues into collapsible-looking sections with a header per group
- * (e.g. one section per release or per sprint). Server component; inline
- * status selects are client components.
+ * (e.g. one section per release or per sprint). Each section renders at most
+ * LIST_LIMIT rows by default; inline status selects are client components.
  */
 export function IssueGroups({
   groups,
@@ -31,9 +35,14 @@ export function IssueGroups({
   groups: IssueGroup[];
   canEdit: boolean;
 }) {
+  const [limits, setLimits] = useState<Record<string, number>>({});
+
   return (
     <div className="space-y-6" data-testid="issue-groups">
-      {groups.map((group) => (
+      {groups.map((group) => {
+        const limit = limits[group.key] ?? LIST_LIMIT;
+        const visibleIssues = group.issues.slice(0, limit);
+        return (
         <section
           key={group.key}
           data-testid={`issue-group-${group.key}`}
@@ -57,7 +66,7 @@ export function IssueGroups({
           ) : (
             <table className="w-full text-sm">
               <tbody className="divide-y">
-                {group.issues.map((issue) => (
+                {visibleIssues.map((issue) => (
                   <tr key={issue.id} className="hover:bg-muted/30">
                     <td className={`${LIST_WIDTHS.id} px-4 py-2.5 font-mono text-xs text-muted-foreground`}>
                       <Link
@@ -99,8 +108,19 @@ export function IssueGroups({
               </tbody>
             </table>
           )}
+          {group.issues.length > limit && (
+            <div className="border-t px-4 py-2">
+              <ShowMoreControl
+                hidden={group.issues.length - limit}
+                onShowMore={() =>
+                  setLimits((prev) => ({ ...prev, [group.key]: limit + LIST_LIMIT }))
+                }
+              />
+            </div>
+          )}
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }

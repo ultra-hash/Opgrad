@@ -3,7 +3,7 @@ import {
   expect,
   type APIRequestContext,
 } from "@playwright/test";
-import { apiLogin, uiLogin } from "./helpers";
+import { apiLogin, uiLogin, revealAll } from "./helpers";
 
 async function createThrowawayIssue(
   request: APIRequestContext,
@@ -122,6 +122,7 @@ test.describe("Status Updates", () => {
     try {
       await uiLogin(page);
       await page.goto("/project/DEMO");
+    await revealAll(page);
 
       const trigger = page.getByLabel(`Status for ${issue.displayId}`);
       await trigger.click();

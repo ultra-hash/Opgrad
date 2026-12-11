@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { Client } from "pg";
 import "dotenv/config";
-import { apiLogin } from "./helpers";
+import { apiLogin, revealAll } from "./helpers";
 
 const BASE = "http://localhost:3000";
 
@@ -119,6 +119,7 @@ test.describe("Release Lifecycle", () => {
     await setStatus(page.request, release.id, "RELEASED");
 
     await page.goto(`/project/DEMO/releases/${release.id}`);
+  await revealAll(page);
     const trail = page.getByTestId("release-history");
     await expect(trail).toBeVisible();
     const entries = trail.getByTestId("release-history-entry");

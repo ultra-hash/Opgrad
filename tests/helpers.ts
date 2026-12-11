@@ -31,3 +31,16 @@ export async function uiLogin(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByTestId("current-user")).toBeVisible();
 }
+
+/**
+ * Click every "Show more" button until none remain. Task lists render at
+ * most LIST_LIMIT rows by default, so specs that assert on a specific
+ * row must disclose hidden batches first.
+ */
+export async function revealAll(page: Page): Promise<void> {
+  for (let i = 0; i < 100; i++) {
+    const button = page.getByTestId("show-more").first();
+    if (!(await button.isVisible())) break;
+    await button.click();
+  }
+}

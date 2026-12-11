@@ -11,6 +11,7 @@ import {
   PriorityDot,
   AssigneeChip,
   LIST_WIDTHS,
+  LIST_LIMIT,
 } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
 
@@ -40,7 +41,7 @@ export default async function Home() {
       _count: { select: { subtasks: true, comments: true } },
     },
     orderBy: { updatedAt: "desc" },
-    take: 10,
+    take: LIST_LIMIT,
   });
 
   // ─── Project Card ──────────────────────────────────────────────────────────

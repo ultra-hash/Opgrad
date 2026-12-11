@@ -4,14 +4,8 @@ import type { Metadata } from "next";
 import { TrashIcon } from "@phosphor-icons/react/ssr";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
-import {
-  StatusBadge,
-  TypeIcon,
-  PriorityLabel,
-  LabelPill,
-  AssigneeChip,
-  LIST_WIDTHS,
-} from "@/components/issue-badges";
+import { TypeIcon, PriorityLabel, LabelPill } from "@/components/issue-badges";
+import { SubtaskTree, type SubtaskNode } from "@/components/subtask-tree";
 import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
@@ -21,53 +15,6 @@ import { CommentsSection, type CommentNode } from "@/components/comments-section
 import { ActivityFeed } from "@/components/activity-feed";
 import { getCurrentUser } from "@/lib/auth";
 import { canViewProject } from "@/lib/projects";
-
-interface SubtaskNode {
-  id: string;
-  displayId: string;
-  title: string;
-  type: string;
-  status: string;
-  assigneeName: string | null;
-  children: SubtaskNode[];
-}
-
-function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?: number }) {
-  return (
-    <ul className={depth === 0 ? "divide-y rounded-xl border" : undefined}>
-      {nodes.map((node) => (
-        <li key={node.id}>
-          <div className="flex items-stretch">
-            {/* Vertical guide lines, one per ancestor level */}
-            {Array.from({ length: depth }).map((_, i) => (
-              <span key={i} aria-hidden="true" className="w-6 shrink-0 border-l" />
-            ))}
-            <div
-              className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30"
-              data-testid={`subtask-row-${node.displayId}`}
-              data-depth={depth}
-            >
-              <span className={`shrink-0 truncate font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
-                {node.displayId}
-              </span>
-              <TypeIcon type={node.type} className={`${LIST_WIDTHS.type} shrink-0`} />
-              <Link href={`/issue/${node.displayId}`} className="min-w-0 flex-1 truncate hover:text-primary">
-                {node.title}
-              </Link>
-              <span className={`hidden shrink-0 md:inline-flex ${LIST_WIDTHS.assignee}`}>
-                <AssigneeChip name={node.assigneeName} />
-              </span>
-              <StatusBadge status={node.status} />
-            </div>
-          </div>
-          {node.children.length > 0 && (
-            <SubtaskTree nodes={node.children} depth={depth + 1} />
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 interface PageProps {
   params: Promise<{ displayId: string }>;

@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
-import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS } from "@/components/issue-badges";
+import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
+import { ShowMoreControl } from "@/components/show-more";
 
 export interface IssueTreeNode {
   id: string;
@@ -102,10 +103,11 @@ interface IssueTreeProps {
 
 export function IssueTree({ nodes, canEdit }: IssueTreeProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [limit, setLimit] = useState(LIST_LIMIT);
 
   return (
     <div className="overflow-x-auto rounded-xl border divide-y" data-testid="issue-tree">
-      {nodes.map((node) => (
+      {nodes.slice(0, limit).map((node) => (
         <TreeRow
           key={node.id}
           node={node}
@@ -115,6 +117,14 @@ export function IssueTree({ nodes, canEdit }: IssueTreeProps) {
           onToggle={setCollapsed}
         />
       ))}
+      {nodes.length > limit && (
+        <div className="px-4 py-2">
+          <ShowMoreControl
+            hidden={nodes.length - limit}
+            onShowMore={() => setLimit((l) => l + LIST_LIMIT)}
+          />
+        </div>
+      )}
     </div>
   );
 }
