@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Pencil, Trash2 } from "lucide-react";
 import { DeleteButton } from "@/components/delete-button";
 
 const SPRINT_STATUSES = ["PLANNING", "ACTIVE", "COMPLETED", "CANCELLED"] as const;
@@ -263,7 +264,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
                         onClick={() => openEdit(sprint)}
                         className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
-                        ✏️
+                        <Pencil className="h-4 w-4" aria-hidden />
                       </button>
                       <DeleteButton
                         endpoint={`/api/sprints/${sprint.id}`}
@@ -271,7 +272,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
                         label={`Delete ${sprint.name}`}
                         className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
                       >
-                        🗑
+                        <Trash2 className="h-4 w-4" aria-hidden />
                       </DeleteButton>
                     </>
                   )}

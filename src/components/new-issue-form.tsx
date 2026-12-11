@@ -49,11 +49,11 @@ interface NewIssueFormProps {
 }
 
 const TYPE_OPTIONS = [
-  { value: "TASK", label: "📋 Task" },
-  { value: "BUG", label: "🐛 Bug" },
-  { value: "STORY", label: "📖 Story" },
-  { value: "EPIC", label: "🔷 Epic" },
-  { value: "SUBTASK", label: "📌 Sub-task" },
+  { value: "TASK", label: "Task" },
+  { value: "BUG", label: "Bug" },
+  { value: "STORY", label: "Story" },
+  { value: "EPIC", label: "Epic" },
+  { value: "SUBTASK", label: "Sub-task" },
 ] as const;
 
 const PRIORITY_OPTIONS = ["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"] as const;

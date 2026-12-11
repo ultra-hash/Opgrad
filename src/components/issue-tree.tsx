@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { TypeIcon, PriorityDot } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
 
@@ -50,9 +51,9 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
                   return next;
                 })
               }
-              className="w-4 shrink-0 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              className="w-4 shrink-0 text-muted-foreground transition-colors hover:text-foreground"
             >
-              {isCollapsed ? "▸" : "▾"}
+              {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
             </button>
           ) : (
             <span className="w-4 shrink-0" />

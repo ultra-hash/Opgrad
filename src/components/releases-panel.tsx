@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
+import { Archive, Pencil, Play, Rocket, Trash2, Undo2, type LucideIcon } from "lucide-react";
 import { DeleteButton } from "@/components/delete-button";
 
 const releaseFormSchema = z.object({
@@ -44,30 +45,34 @@ const STATUS_LABELS: Record<ReleaseData["status"], string> = {
 /** Which lifecycle action a status offers (plus its API target). */
 const STATUS_ACTIONS: Record<
   ReleaseData["status"],
-  { label: string; target: ReleaseData["status"]; className: string }[]
+  { label: string; icon: LucideIcon; target: ReleaseData["status"]; className: string }[]
 > = {
   PLANNED: [
     {
-      label: "▶ Start",
+      label: "Start",
+      icon: Play,
       target: "IN_PROGRESS",
       className: "text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20",
     },
   ],
   IN_PROGRESS: [
     {
-      label: "⏸ Roll back",
+      label: "Roll back",
+      icon: Undo2,
       target: "PLANNED",
       className: "text-muted-foreground hover:bg-muted",
     },
     {
-      label: "🚀 Cut release",
+      label: "Cut release",
+      icon: Rocket,
       target: "RELEASED",
       className: "text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20",
     },
   ],
   RELEASED: [
     {
-      label: "📦 Close",
+      label: "Close",
+      icon: Archive,
       target: "CLOSED",
       className: "text-muted-foreground hover:bg-muted",
     },
@@ -306,13 +311,14 @@ export function ReleasesPanel({
                     <button
                       key={action.target}
                       type="button"
-                      aria-label={`${action.label.replace(/^\S+\s/, "")} ${release.name}`}
+                      aria-label={`${action.label} ${release.name}`}
                       title={action.label}
                       disabled={busyId === release.id}
                       onClick={() => transition(release, action.target)}
-                      className={`rounded px-2 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${action.className}`}
+                      className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${action.className}`}
                       data-testid={`release-action-${release.name}`}
                     >
+                      <action.icon className="h-3.5 w-3.5" aria-hidden />
                       {action.label}
                     </button>
                   ))}
@@ -325,7 +331,7 @@ export function ReleasesPanel({
                       onClick={() => startEdit(release)}
                       className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                      ✏️
+                      <Pencil className="h-4 w-4" aria-hidden />
                     </button>
                     <DeleteButton
                       endpoint={`/api/releases/${release.id}`}
@@ -333,7 +339,7 @@ export function ReleasesPanel({
                       label={`Delete ${release.name}`}
                       className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
                     >
-                      🗑
+                      <Trash2 className="h-4 w-4" aria-hidden />
                     </DeleteButton>
                   </>
                 )}

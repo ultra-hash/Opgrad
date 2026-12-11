@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
 
 export interface GroupData {
   id: string;
@@ -107,7 +108,7 @@ function GroupCard({ group, users, canEdit }: GroupCardProps) {
                   disabled={isPending}
                   className="ml-auto rounded p-0.5 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
                 >
-                  ✕
+                  <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
             </li>

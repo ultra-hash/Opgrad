@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Unlink } from "lucide-react";
 
 const repoFormSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -346,7 +347,7 @@ export function RepositoriesPanel({
                   onClick={() => unlink(repo)}
                   className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
                 >
-                  🗑
+                  <Unlink className="h-4 w-4" aria-hidden />
                 </button>
               )}
             </li>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Folder, Trash2 } from "lucide-react";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import {
@@ -46,7 +47,11 @@ export default async function Home() {
 
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">{project.icon || "📁"}</span>
+            {project.icon ? (
+              <span className="text-2xl">{project.icon}</span>
+            ) : (
+              <Folder className="h-6 w-6 text-muted-foreground" aria-hidden />
+            )}
             <div>
               <h3 className="font-semibold text-foreground group-hover:text-primary">
                 {project.name}
@@ -62,9 +67,9 @@ export default async function Home() {
               endpoint={`/api/projects/${project.id}`}
               confirmMessage={`Delete project "${project.name}" (${project.key}) and all of its ${project._count.issues} issues? This cannot be undone.`}
               label={`Delete ${project.name}`}
-              className="rounded p-1 text-sm text-muted-foreground opacity-0 transition-all hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 disabled:opacity-50 group-hover:opacity-100 dark:hover:bg-red-900/20"
+              className="rounded p-1 text-muted-foreground opacity-0 transition-all hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 disabled:opacity-50 group-hover:opacity-100 dark:hover:bg-red-900/20"
             >
-              🗑
+              <Trash2 className="h-4 w-4" aria-hidden />
             </DeleteButton>
           </div>
         </div>
@@ -222,7 +227,7 @@ export default async function Home() {
                         label={`Delete ${issue.displayId}`}
                         className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
                       >
-                        🗑
+                        <Trash2 className="h-4 w-4" aria-hidden />
                       </DeleteButton>
                     </td>
                   </tr>

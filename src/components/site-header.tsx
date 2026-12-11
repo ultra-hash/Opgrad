@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Rocket } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { LogoutButton } from "@/components/logout-button";
 
@@ -9,7 +10,7 @@ export async function SiteHeader() {
     <header className="border-b bg-card/50">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
-          <span aria-hidden>🚀</span>
+          <Rocket className="h-4 w-4 text-primary" aria-hidden />
           <span>Opgrad</span>
         </Link>
 

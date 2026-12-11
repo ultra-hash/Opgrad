@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Folder, Rocket, Settings, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
@@ -178,7 +179,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       {/* Header */}
       <div className="mt-4 mb-8">
         <div className="flex items-center gap-3">
-          <span className="text-4xl">{project.icon || "📁"}</span>
+          {project.icon ? (
+            <span className="text-4xl">{project.icon}</span>
+          ) : (
+            <Folder className="h-9 w-9 text-muted-foreground" aria-hidden />
+          )}
           <div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               {project.name}
@@ -190,24 +195,27 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           <div className="ml-auto flex items-center gap-2">
             <Link
               href={`/project/${project.key}/releases`}
-              className="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
-              🚀 Releases
+              <Rocket className="h-3.5 w-3.5" aria-hidden />
+              Releases
             </Link>
             <Link
               href={`/project/${project.key}/settings`}
-              className="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
-              ⚙️ Settings
+              <Settings className="h-3.5 w-3.5" aria-hidden />
+              Settings
             </Link>
             <DeleteButton
               endpoint={`/api/projects/${project.id}`}
               confirmMessage={`Delete project "${project.name}" (${project.key})?\n\nThis permanently deletes the project and all of its ${project._count.issues} issues, sprints, and boards. This cannot be undone.`}
               label="Delete Project"
               successRedirect="/"
-              className="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
+              className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
             >
-              🗑 Delete Project
+              <Trash2 className="h-4 w-4" aria-hidden />
+              Delete Project
             </DeleteButton>
           </div>
         </div>
@@ -356,7 +364,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
                           label={`Delete ${issue.displayId}`}
                           className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
                         >
-                          🗑
+                          <Trash2 className="h-4 w-4" aria-hidden />
                         </DeleteButton>
                       </td>
                     </tr>

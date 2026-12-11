@@ -1,5 +1,7 @@
 // ─── Shared issue display components (badges, icons, dots) ───────────────────
 
+import { Bug, BookOpen, Gem, ListTodo, ListTree, type LucideIcon } from "lucide-react";
+
 export function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     BACKLOG: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
@@ -20,23 +22,23 @@ export function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export function TypeIcon({ type }: { type: string }) {
-  const icons: Record<string, { emoji: string; label: string }> = {
-    EPIC: { emoji: "🔷", label: "Epic" },
-    STORY: { emoji: "📖", label: "Story" },
-    TASK: { emoji: "📋", label: "Task" },
-    BUG: { emoji: "🐛", label: "Bug" },
-    SUBTASK: { emoji: "📌", label: "Sub-task" },
-  };
+const TYPE_ICONS: Record<string, { icon: LucideIcon; label: string; className: string }> = {
+  EPIC: { icon: Gem, label: "Epic", className: "text-purple-500" },
+  STORY: { icon: BookOpen, label: "Story", className: "text-sky-500" },
+  TASK: { icon: ListTodo, label: "Task", className: "text-muted-foreground" },
+  BUG: { icon: Bug, label: "Bug", className: "text-red-500" },
+  SUBTASK: { icon: ListTree, label: "Sub-task", className: "text-muted-foreground" },
+};
 
-  const { emoji, label } = icons[type] || icons.TASK;
+export function TypeIcon({ type }: { type: string }) {
+  const { icon: Icon, label, className } = TYPE_ICONS[type] || TYPE_ICONS.TASK;
 
   return (
     <span
       className="inline-flex items-center gap-1 text-xs text-muted-foreground"
       title={label}
     >
-      {emoji}
+      <Icon className={`h-3.5 w-3.5 shrink-0 ${className}`} aria-hidden />
       <span className="hidden sm:inline">{label}</span>
     </span>
   );

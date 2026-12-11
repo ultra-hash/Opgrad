@@ -51,7 +51,7 @@ test.describe("New Issue Page", () => {
     await expect(page).toHaveURL(/\/issue\/DEMO-\d+/);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.getByText("HIGH")).toBeVisible();
-    await expect(page.getByText("🐛", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText("Bug", { exact: true }).first()).toBeVisible();
 
     // Cleanup
     const res = await page.request.get("/api/issues");
