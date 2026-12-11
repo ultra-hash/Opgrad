@@ -13,6 +13,10 @@ export default async function NewProjectPage() {
   if (!user) {
     redirect("/login?next=/project/new");
   }
+  // Only site admins may create projects
+  if (user.role !== "ADMIN") {
+    redirect("/");
+  }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">

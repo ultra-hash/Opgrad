@@ -35,6 +35,14 @@ export async function POST(req: Request) {
     const user = await getCurrentUser();
     if (!user) return unauthorizedResponse();
 
+    // Only site admins may create projects
+    if (user.role !== "ADMIN") {
+      return NextResponse.json(
+        { error: "Only administrators can create projects" },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const parsed = createSchema.safeParse(body);
     if (!parsed.success) {

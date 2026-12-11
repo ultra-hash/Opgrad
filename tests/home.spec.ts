@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { uiLogin } from './helpers';
 
 test.describe('Home Page', () => {
   test.beforeEach(async ({ page }) => {
@@ -9,8 +10,13 @@ test.describe('Home Page', () => {
     await expect(page.locator('h1')).toContainText('Opgrad');
   });
 
-  test('should have a New Project button', async ({ page }) => {
+  test('should have a New Project button for admins only', async ({ page }) => {
     const button = page.getByRole('link', { name: /New Project/i });
+    // Hidden from anonymous visitors and non-admin users
+    await expect(button).toHaveCount(0);
+
+    await uiLogin(page);
+    await page.goto('/');
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute('href', '/project/new');
   });

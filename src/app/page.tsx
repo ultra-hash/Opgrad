@@ -148,25 +148,32 @@ export default async function Home() {
       <div className="mb-12">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-semibold">Projects</h2>
-          <Link
-            href="/project/new"
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            + New Project
-          </Link>
+          {/* Only site admins may create projects */}
+          {user?.role === "ADMIN" && (
+            <Link
+              href="/project/new"
+              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              + New Project
+            </Link>
+          )}
         </div>
 
         {projects.length === 0 ? (
           <div className="rounded-lg border-2 border-dashed p-12 text-center">
             <p className="text-lg text-muted-foreground">
-              No projects yet. Create your first project to get started!
+              {user?.role === "ADMIN"
+                ? "No projects yet. Create your first project to get started!"
+                : "No projects yet."}
             </p>
-            <Link
-              href="/project/new"
-              className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-            >
-              Create Project
-            </Link>
+            {user?.role === "ADMIN" && (
+              <Link
+                href="/project/new"
+                className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+              >
+                Create Project
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
