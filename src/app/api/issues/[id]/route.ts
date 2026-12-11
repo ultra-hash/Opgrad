@@ -11,6 +11,7 @@ const updateSchema = z.object({
   assigneeId: z.uuid().nullable().optional(),
   labels: z.array(z.string()).optional(),
   releaseId: z.uuid().nullable().optional(),
+  repositoryId: z.uuid().nullable().optional(),
   storyPoints: z.number().int().positive().optional(),
   dueDate: z.iso.datetime().optional(),
 });
@@ -78,11 +79,13 @@ export async function PUT(
         priority: true,
         assigneeId: true,
         releaseId: true,
+        repositoryId: true,
         projectId: true,
         storyPoints: true,
         dueDate: true,
         labels: true,
         assignee: { select: { name: true } },
+        repository: { select: { name: true } },
       },
     });
     if (!current) {
@@ -187,6 +190,28 @@ export async function PUT(
         newName = rel.name;
       }
       track("release", oldName, newName);
+    }
+    if (data.repositoryId !== undefined) {
+      const oldName = before.repository?.name ?? null;
+      let newName: string | null = null;
+      if (data.repositoryId) {
+        const repo = await prisma.repository.findUnique({
+          where: { id: data.repositoryId },
+          include: { links: { select: { projectId: true } } },
+        });
+        if (!repo) {
+          return NextResponse.json({ error: "Repository not found" }, { status: 404 });
+        }
+        // Tagging rule: the repo must be linked into the issue's project
+        if (!repo.links.some((l) => l.projectId === current.projectId)) {
+          return NextResponse.json(
+            { error: "Repository is not linked to this project" },
+            { status: 400 }
+          );
+        }
+        newName = repo.name;
+      }
+      track("repository", oldName, newName);
     }
 
     const issue = await prisma.issue.update({

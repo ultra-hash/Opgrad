@@ -58,6 +58,7 @@ export const updateIssueSchema = z.object({
   assigneeId: z.uuid().nullable().optional(),
   labels: z.array(z.string()).optional(),
   releaseId: z.uuid().nullable().optional(),
+  repositoryId: z.uuid().nullable().optional(),
   storyPoints: z.number().int().positive().optional(),
   dueDate: z.iso.datetime().optional(),
   sortOrder: z.number().optional(),

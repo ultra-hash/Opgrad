@@ -13,6 +13,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
 import { ReleaseSelect } from "@/components/release-select";
+import { RepositorySelect } from "@/components/repository-select";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -90,6 +91,7 @@ const FIELD_LABELS: Record<string, string> = {
   title: "Title",
   assignee: "Assignee",
   release: "Release",
+  repository: "Repository",
   storyPoints: "Story points",
   dueDate: "Due date",
   labels: "Labels",
@@ -208,6 +210,13 @@ export default async function IssuePage({ params }: PageProps) {
     taggable: r.status === "PLANNED" || r.status === "IN_PROGRESS",
   }));
 
+  // Repositories linked to this project, for the repo tag dropdown
+  const projectRepositories = await prisma.repository.findMany({
+    where: { links: { some: { projectId: issue.project.id } } },
+    select: { id: true, name: true, url: true, provider: true },
+    orderBy: { name: "asc" },
+  });
+
   const activeSprint = issue.sprints.find(
     (si) => si.sprint.status === "ACTIVE" || si.sprint.status === "PLANNING"
   );
@@ -316,6 +325,14 @@ export default async function IssuePage({ params }: PageProps) {
                   displayId={issue.displayId}
                   releaseId={issue.releaseId}
                   releases={releaseOptions}
+                  canEdit={!!currentUser}
+                />
+              </DetailRow>
+              <DetailRow label="Repository">
+                <RepositorySelect
+                  displayId={issue.displayId}
+                  repositoryId={issue.repositoryId}
+                  repositories={projectRepositories}
                   canEdit={!!currentUser}
                 />
               </DetailRow>

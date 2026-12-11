@@ -5,6 +5,7 @@ import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ProjectSettingsForm } from "@/components/project-settings-form";
 import { GroupsPanel } from "@/components/groups-panel";
+import { RepositoriesPanel } from "@/components/repositories-panel";
 
 interface PageProps {
   params: Promise<{ key: string }>;
@@ -45,6 +46,29 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });
+
+  // Repositories linked to this project, plus every repo for the link picker
+  const [linkedRepositories, allRepositories] = await Promise.all([
+    prisma.repository.findMany({
+      where: { links: { some: { projectId: project.id } } },
+      include: {
+        homeProject: { select: { key: true } },
+        _count: { select: { issues: true } },
+      },
+      orderBy: { name: "asc" },
+    }),
+    prisma.repository.findMany({
+      include: {
+        homeProject: { select: { key: true } },
+        links: { select: { project: { select: { key: true } } } },
+      },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  const canManageRepositories =
+    !!currentUser &&
+    (project.leadId === currentUser.id || currentUser.role === "ADMIN");
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
@@ -100,6 +124,37 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
             }))}
             users={users}
             canEdit={!!currentUser}
+          />
+        </section>
+
+        {/* Repositories */}
+        <section className="rounded-lg border bg-card p-6">
+          <h2 className="mb-1 text-lg font-semibold">Repositories</h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Source code repositories for this project. A repository can belong
+            to another project and be linked here for shared work.
+          </p>
+          <RepositoriesPanel
+            projectId={project.id}
+            projectKey={project.key}
+            repositories={linkedRepositories.map((repo) => ({
+              id: repo.id,
+              name: repo.name,
+              url: repo.url,
+              provider: repo.provider,
+              defaultBranch: repo.defaultBranch,
+              issueCount: repo._count.issues,
+              homeProjectKey: repo.homeProject?.key ?? null,
+            }))}
+            allRepositories={allRepositories.map((repo) => ({
+              id: repo.id,
+              name: repo.name,
+              provider: repo.provider,
+              url: repo.url,
+              linkedProjectKeys: repo.links.map((l) => l.project.key),
+              homeProjectKey: repo.homeProject?.key ?? null,
+            }))}
+            canManage={canManageRepositories}
           />
         </section>
       </div>

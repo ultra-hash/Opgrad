@@ -269,6 +269,69 @@ async function main() {
     }
   }
 
+  // ─── Repositories ─────────────────────────────────────────────────
+  // One GitHub repo owned by the DEMO project, one Forgejo repo linked in
+  // (shared library). Issues are then tagged with one of them.
+  const repoDefs = [
+    {
+      name: "opgrad-web",
+      url: "https://github.com/opgrad/opgrad-web",
+      provider: "GITHUB" as const,
+      defaultBranch: "main",
+      home: true,
+    },
+    {
+      name: "opgrad-ui-kit",
+      url: "https://forgejo.opgrad.dev/opgrad/ui-kit",
+      provider: "FORGEJO" as const,
+      defaultBranch: "main",
+      home: false,
+    },
+  ];
+  for (const repo of repoDefs) {
+    const existing = await prisma.repository.findFirst({
+      where: { name: repo.name },
+      select: { id: true },
+    });
+    const repoId =
+      existing?.id ??
+      (
+        await prisma.repository.create({
+          data: {
+            name: repo.name,
+            url: repo.url,
+            provider: repo.provider,
+            defaultBranch: repo.defaultBranch,
+            homeProjectId: repo.home ? project.id : null,
+          },
+          select: { id: true },
+        })
+      ).id;
+    await prisma.projectRepository.createMany({
+      data: { projectId: project.id, repositoryId: repoId, addedById: admin.id },
+      skipDuplicates: true,
+    });
+  }
+
+  // Tag a couple of issues with their repository
+  const repoTag = [
+    { displayId: "DEMO-1", repo: "opgrad-web" },
+    { displayId: "DEMO-3", repo: "opgrad-ui-kit" },
+  ];
+  for (const tag of repoTag) {
+    const repo = await prisma.repository.findFirst({
+      where: { name: tag.repo },
+      select: { id: true },
+    });
+    const issueId = issueIds.get(tag.displayId);
+    if (repo && issueId) {
+      await prisma.issue.update({
+        where: { id: issueId },
+        data: { repositoryId: repo.id },
+      });
+    }
+  }
+
   // ─── Sprint ──────────────────────────────────────────────────────────────
   const sprintName = "Sprint 1 — Foundation";
   let sprint = await prisma.sprint.findFirst({
@@ -323,7 +386,7 @@ async function main() {
     }
   }
 
-  console.log(`✅ Seeded ${issues.length} issues, 1 sprint, 2 comments`);
+  console.log(`✅ Seeded ${issues.length} issues, 1 sprint, 2 comments, 2 repositories`);
   console.log("🔑 Demo credentials:");
   console.log("   admin@opgrad.dev / password");
   console.log("   dev@opgrad.dev / password");
