@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
-import { TypeIcon, PriorityDot } from "@/components/issue-badges";
+import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
 
 export interface IssueTreeNode {
@@ -58,23 +58,25 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
           ) : (
             <span className="w-4 shrink-0" />
           )}
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">{node.displayId}</span>
-          <TypeIcon type={node.type} />
-          <Link href={`/issue/${node.displayId}`} className="flex-1 truncate hover:text-primary">
+          <span className={`shrink-0 truncate font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
+            {node.displayId}
+          </span>
+          <TypeIcon type={node.type} className={`${LIST_WIDTHS.type} shrink-0`} />
+          <Link href={`/issue/${node.displayId}`} className="min-w-0 flex-1 truncate hover:text-primary">
             {node.title}
           </Link>
-          <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
+          <span className={`hidden shrink-0 items-center gap-1.5 sm:flex ${LIST_WIDTHS.priority}`}>
             <PriorityDot priority={node.priority} />
-            <span className="text-xs text-muted-foreground">{node.priority}</span>
+            <span className="truncate text-xs text-muted-foreground">{node.priority}</span>
           </span>
-          <span className="hidden w-28 shrink-0 truncate text-xs text-muted-foreground md:inline">
-            {node.assigneeName ?? ""}
+          <span className={`hidden shrink-0 md:inline-flex ${LIST_WIDTHS.assignee}`}>
+            <AssigneeChip name={node.assigneeName} />
           </span>
           <StatusSelect
             displayId={node.displayId}
             status={node.status}
             canEdit={canEdit}
-            className="w-32 rounded-md border bg-background px-2 py-1 text-xs"
+            className={`${LIST_WIDTHS.status} text-xs`}
           />
         </div>
       </div>

@@ -9,6 +9,8 @@ import {
   StatusBadge,
   TypeIcon,
   PriorityDot,
+  AssigneeChip,
+  LIST_WIDTHS,
 } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
 
@@ -191,26 +193,26 @@ export default async function Home() {
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">ID</th>
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">Type</th>
+                  <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.id}`}>ID</th>
+                  <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.type}`}>Type</th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">Title</th>
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden sm:table-cell">Project</th>
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Priority</th>
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Assignee</th>
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Updated</th>
-                  <th className="px-4 py-3" aria-label="Actions" />
+                  <th className={`hidden px-4 py-3 text-left font-medium text-muted-foreground sm:table-cell ${LIST_WIDTHS.id}`}>Project</th>
+                  <th className={`hidden px-4 py-3 text-left font-medium text-muted-foreground md:table-cell ${LIST_WIDTHS.priority}`}>Priority</th>
+                  <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.status}`}>Status</th>
+                  <th className={`hidden px-4 py-3 text-left font-medium text-muted-foreground lg:table-cell ${LIST_WIDTHS.assignee}`}>Assignee</th>
+                  <th className={`hidden px-4 py-3 text-left font-medium text-muted-foreground lg:table-cell ${LIST_WIDTHS.priority}`}>Updated</th>
+                  <th className="w-12 px-4 py-3" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {recentIssues.map((issue) => (
                   <tr key={issue.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                    <td className={`px-4 py-3 font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
                       <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
                         {issue.displayId}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 ${LIST_WIDTHS.type}`}>
                       <TypeIcon type={issue.type} />
                     </td>
                     <td className="px-4 py-3 font-medium">
@@ -218,29 +220,25 @@ export default async function Home() {
                         {issue.title}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 hidden sm:table-cell text-muted-foreground">
+                    <td className={`hidden px-4 py-3 sm:table-cell text-muted-foreground ${LIST_WIDTHS.id}`}>
                       {issue.project.key}
                     </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
+                    <td className={`hidden px-4 py-3 md:table-cell ${LIST_WIDTHS.priority}`}>
                       <div className="flex items-center gap-1.5">
                         <PriorityDot priority={issue.priority} />
-                        <span className="text-xs">{issue.priority}</span>
+                        <span className="truncate text-xs">{issue.priority}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 ${LIST_WIDTHS.status}`}>
                       <StatusBadge status={issue.status} />
                     </td>
-                    <td className="px-4 py-3 hidden lg:table-cell">
-                      {issue.assignee ? (
-                        <span className="text-xs">{issue.assignee.name}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Unassigned</span>
-                      )}
+                    <td className={`hidden px-4 py-3 lg:table-cell ${LIST_WIDTHS.assignee}`}>
+                      <AssigneeChip name={issue.assignee?.name ?? null} />
                     </td>
-                    <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
+                    <td className={`hidden px-4 py-3 text-xs text-muted-foreground lg:table-cell ${LIST_WIDTHS.priority}`}>
                       {formatDate(issue.updatedAt)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="w-12 px-4 py-3 text-right">
                       <DeleteButton
                         endpoint={`/api/issues/${issue.displayId}`}
                         confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}

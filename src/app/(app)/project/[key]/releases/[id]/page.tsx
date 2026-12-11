@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
-import { StatusBadge, TypeIcon, PriorityDot } from "@/components/issue-badges";
+import { StatusBadge, TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS } from "@/components/issue-badges";
 import { statusLabel } from "@/lib/releases";
 import { getCurrentUser } from "@/lib/auth";
 import { canViewProject } from "@/lib/projects";
@@ -108,23 +108,23 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">ID</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Type</th>
+                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.id}`}>ID</th>
+                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.type}`}>Type</th>
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">Title</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Priority</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Assignee</th>
+                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.priority}`}>Priority</th>
+                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.status}`}>Status</th>
+                <th className={`hidden px-4 py-3 text-left font-medium text-muted-foreground md:table-cell ${LIST_WIDTHS.assignee}`}>Assignee</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {release.issues.map((issue) => (
                 <tr key={issue.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
+                  <td className={`px-4 py-3 font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
                     <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
                       {issue.displayId}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-3 ${LIST_WIDTHS.type}`}>
                     <TypeIcon type={issue.type} />
                   </td>
                   <td className="px-4 py-3 font-medium">
@@ -132,17 +132,17 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
                       {issue.title}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-3 ${LIST_WIDTHS.priority}`}>
                     <div className="flex items-center gap-1.5">
                       <PriorityDot priority={issue.priority} />
-                      <span className="text-xs">{issue.priority}</span>
+                      <span className="truncate text-xs">{issue.priority}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-3 ${LIST_WIDTHS.status}`}>
                     <StatusBadge status={issue.status} />
                   </td>
-                  <td className="px-4 py-3 hidden md:table-cell text-xs text-muted-foreground">
-                    {issue.assignee?.name ?? "Unassigned"}
+                  <td className={`hidden px-4 py-3 md:table-cell ${LIST_WIDTHS.assignee}`}>
+                    <AssigneeChip name={issue.assignee?.name ?? null} />
                   </td>
                 </tr>
               ))}

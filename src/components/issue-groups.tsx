@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TypeIcon, PriorityDot } from "@/components/issue-badges";
+import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
 
 export interface GroupedIssue {
@@ -59,7 +59,7 @@ export function IssueGroups({
               <tbody className="divide-y">
                 {group.issues.map((issue) => (
                   <tr key={issue.id} className="hover:bg-muted/30">
-                    <td className="w-20 px-4 py-2.5 font-mono text-xs text-muted-foreground">
+                    <td className={`${LIST_WIDTHS.id} px-4 py-2.5 font-mono text-xs text-muted-foreground`}>
                       <Link
                         href={`/issue/${issue.displayId}`}
                         className="hover:text-primary"
@@ -67,7 +67,7 @@ export function IssueGroups({
                         {issue.displayId}
                       </Link>
                     </td>
-                    <td className="w-10 px-2 py-2.5">
+                    <td className={`${LIST_WIDTHS.type} px-2 py-2.5`}>
                       <TypeIcon type={issue.type} />
                     </td>
                     <td className="px-2 py-2.5 font-medium">
@@ -78,21 +78,21 @@ export function IssueGroups({
                         {issue.title}
                       </Link>
                     </td>
-                    <td className="hidden px-4 py-2.5 sm:table-cell">
+                    <td className={`hidden ${LIST_WIDTHS.priority} px-4 py-2.5 sm:table-cell`}>
                       <div className="flex items-center gap-1.5">
                         <PriorityDot priority={issue.priority} />
                         <span className="text-xs">{issue.priority}</span>
                       </div>
                     </td>
-                    <td className="w-40 px-4 py-2.5">
+                    <td className={`${LIST_WIDTHS.status} px-4 py-2.5`}>
                       <StatusSelect
                         displayId={issue.displayId}
                         status={issue.status}
                         canEdit={canEdit}
                       />
                     </td>
-                    <td className="hidden px-4 py-2.5 text-xs text-muted-foreground md:table-cell">
-                      {issue.assigneeName ?? "Unassigned"}
+                    <td className={`hidden ${LIST_WIDTHS.assignee} px-4 py-2.5 md:table-cell`}>
+                      <AssigneeChip name={issue.assigneeName} />
                     </td>
                   </tr>
                 ))}

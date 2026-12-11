@@ -9,6 +9,8 @@ import {
   TypeIcon,
   PriorityLabel,
   LabelPill,
+  AssigneeChip,
+  LIST_WIDTHS,
 } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
 import { StatusSelect } from "@/components/status-select";
@@ -45,16 +47,16 @@ function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?: numbe
               data-testid={`subtask-row-${node.displayId}`}
               data-depth={depth}
             >
-              <span className="font-mono text-xs text-muted-foreground">{node.displayId}</span>
-              <TypeIcon type={node.type} />
-              <Link href={`/issue/${node.displayId}`} className="flex-1 hover:text-primary">
+              <span className={`shrink-0 truncate font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
+                {node.displayId}
+              </span>
+              <TypeIcon type={node.type} className={`${LIST_WIDTHS.type} shrink-0`} />
+              <Link href={`/issue/${node.displayId}`} className="min-w-0 flex-1 truncate hover:text-primary">
                 {node.title}
               </Link>
-              {node.assigneeName && (
-                <span className="hidden text-xs text-muted-foreground sm:inline">
-                  {node.assigneeName}
-                </span>
-              )}
+              <span className={`hidden shrink-0 md:inline-flex ${LIST_WIDTHS.assignee}`}>
+                <AssigneeChip name={node.assigneeName} />
+              </span>
               <StatusBadge status={node.status} />
             </div>
           </div>

@@ -2,6 +2,9 @@
 //
 // Muted pastel status pills, monochrome type icons (Phosphor, fill weight for
 // emphasis), and priority dots. No bright tailwind palette colors.
+//
+// List column widths share one scale (LIST_WIDTHS) so every task list —
+// tree, groups, dashboard table — columns line up at the same sizes.
 
 import type { ComponentType } from "react";
 import {
@@ -76,17 +79,64 @@ const TYPE_ICONS: Record<
   },
 };
 
-export function TypeIcon({ type }: { type: string }) {
-  const { icon: Icon, label, className, weight } =
+/** Shared column widths for task lists (ID / type / priority / assignee). */
+export const LIST_WIDTHS = {
+  id: "w-24",
+  type: "w-24",
+  priority: "w-28",
+  status: "w-32",
+  assignee: "w-40",
+} as const;
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
+
+/**
+ * Assignee rendered as a bordered chip with an initials avatar instead of
+ * bare text, so every row shows the same box shape. Unassigned gets a
+ * dashed variant to keep the geometry identical.
+ */
+export function AssigneeChip({ name }: { name: string | null }) {
+  return (
+    <span
+      title={name ?? "Unassigned"}
+      className={`inline-flex max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-xs ${
+        name
+          ? "border-border bg-muted/40 text-foreground"
+          : "border-dashed border-border bg-transparent text-muted-foreground"
+      }`}
+    >
+      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-muted text-[9px] font-medium text-muted-foreground">
+        {name ? initialsOf(name) : "–"}
+      </span>
+      <span className="truncate">{name ?? "Unassigned"}</span>
+    </span>
+  );
+}
+
+export function TypeIcon({
+  type,
+  className,
+}: {
+  type: string;
+  className?: string;
+}) {
+  const { icon: Icon, label, className: iconClass, weight } =
     TYPE_ICONS[type] || TYPE_ICONS.TASK;
 
   return (
     <span
-      className="inline-flex items-center gap-1 text-xs text-muted-foreground"
+      className={`inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground ${className ?? ""}`}
       title={label}
     >
       <Icon
-        className={`h-3.5 w-3.5 shrink-0 ${className}`}
+        className={`h-3.5 w-3.5 shrink-0 ${iconClass}`}
         weight={weight}
         aria-hidden
       />
