@@ -1,22 +1,35 @@
+import type { ComponentType, CSSProperties } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  BookOpen,
-  Boxes,
-  Bug,
-  Check,
-  Gem,
-  GitPullRequest,
-  History,
-  ListTodo,
-  Plus,
-  ShieldCheck,
-  Users,
-  Zap,
-} from "lucide-react";
+  ArrowRightIcon,
+  BookOpenTextIcon,
+  BugIcon,
+  CheckIcon,
+  ClockCountdownIcon,
+  CubeIcon,
+  DiamondIcon,
+  GitPullRequestIcon,
+  LightningIcon,
+  ListBulletsIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { GitHubIcon } from "@/components/github-icon";
 
 const GITHUB_URL = "https://github.com/opgrad/opgrad";
+
+/** Minimal structural type for a Phosphor icon component. */
+type IconComponent = ComponentType<{
+  className?: string;
+  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
+  "aria-hidden"?: boolean | "true" | "false";
+}>;
+
+/** Stagger helper for .reveal entrance animations. */
+function reveal(index: number): CSSProperties {
+  return { "--reveal-index": index } as CSSProperties;
+}
 
 const STACK = [
   "Next.js 16",
@@ -33,7 +46,7 @@ const STACK = [
 
 function MockAvatar({ initials }: { initials: string }) {
   return (
-    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-500/15 text-[9px] font-medium text-blue-400">
+    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[9px] font-medium text-muted-foreground">
       {initials}
     </span>
   );
@@ -49,9 +62,9 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/60 shadow-2xl shadow-black/40">
-      <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5">
-        <span className="font-mono text-[11px] text-zinc-500">{label}</span>
+    <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
+      <div className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5">
+        <span className="font-mono text-[11px] text-muted-foreground">{label}</span>
         {right}
       </div>
       {children}
@@ -59,14 +72,14 @@ function Panel({
   );
 }
 
-// Status pills mirroring the app's StatusBadge, in dark-theme colors.
+// Status pills mirroring the app's StatusBadge, in muted pastel colors.
 const STATUS: Record<string, string> = {
-  BACKLOG: "bg-zinc-800 text-zinc-400",
-  "TO DO": "bg-blue-900/40 text-blue-300",
-  "IN PROGRESS": "bg-yellow-900/40 text-yellow-300",
-  "IN REVIEW": "bg-purple-900/40 text-purple-300",
-  DONE: "bg-green-900/40 text-green-300",
-  SHIPPED: "bg-green-900/40 text-green-300",
+  BACKLOG: "bg-muted text-muted-foreground",
+  "TO DO": "bg-info-soft text-info",
+  "IN PROGRESS": "bg-warning-soft text-warning",
+  "IN REVIEW": "bg-danger-soft text-danger",
+  DONE: "bg-success-soft text-success",
+  SHIPPED: "bg-success-soft text-success",
 };
 
 function StatusPill({ status }: { status: string }) {
@@ -92,24 +105,25 @@ function MockCard({
   priority: "High" | "Medium" | "Low";
   initials: string;
 }) {
+  // Monochrome priority — emphasis by ink weight, not hue
   const priorityColor =
     priority === "High"
-      ? "bg-blue-500"
+      ? "bg-foreground"
       : priority === "Medium"
-        ? "bg-zinc-500"
-        : "bg-zinc-700";
+        ? "bg-muted-foreground"
+        : "bg-border";
   return (
-    <div className="rounded-md border border-zinc-800 bg-zinc-950/70 p-3">
+    <div className="rounded-md border border-border bg-background p-3">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] text-zinc-500">{id}</span>
-        <span className="flex items-center gap-1 text-[10px] text-zinc-500">
+        <span className="font-mono text-[10px] text-muted-foreground">{id}</span>
+        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
           <span className={`h-1.5 w-1.5 rounded-full ${priorityColor}`} />
           {priority}
         </span>
       </div>
-      <p className="mt-1.5 text-xs leading-snug text-zinc-200">{title}</p>
+      <p className="mt-1.5 text-xs leading-snug text-foreground">{title}</p>
       <div className="mt-2.5 flex items-center justify-between">
-        <span className="rounded bg-zinc-800/80 px-1.5 py-0.5 text-[9px] text-zinc-400">
+        <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground">
           Story
         </span>
         <MockAvatar initials={initials} />
@@ -130,11 +144,11 @@ function MockColumn({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-zinc-800/70 bg-zinc-900/40 p-2.5">
+    <div className="rounded-lg border border-border bg-card p-2.5">
       <div className="mb-2.5 flex items-center gap-2 px-1">
         <span className={`h-2 w-2 rounded-full ${dotClass}`} />
-        <span className="text-[11px] font-medium text-zinc-300">{name}</span>
-        <span className="ml-auto text-[10px] text-zinc-600">{count}</span>
+        <span className="text-[11px] font-medium text-foreground">{name}</span>
+        <span className="ml-auto text-[10px] text-muted-foreground">{count}</span>
       </div>
       <div className="space-y-2">{children}</div>
     </div>
@@ -144,20 +158,15 @@ function MockColumn({
 function BoardMockup() {
   return (
     <div className="relative mx-auto mt-14 max-w-5xl">
-      {/* Glow behind the window */}
-      <div
-        aria-hidden
-        className="absolute inset-x-8 top-10 h-full rounded-3xl bg-blue-600/10 blur-3xl"
-      />
-      <div className="relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-2xl shadow-black/50">
+      <div className="reveal overflow-hidden rounded-xl border border-border bg-background shadow-[0_16px_48px_rgba(17,17,17,0.08)]" style={reveal(2)}>
         {/* Browser chrome */}
-        <div className="flex items-center gap-2 border-b border-zinc-800 px-4 py-2.5">
+        <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
           <span className="flex gap-1.5" aria-hidden>
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-            <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
+            <span className="h-2.5 w-2.5 rounded-full bg-border" />
+            <span className="h-2.5 w-2.5 rounded-full bg-border" />
+            <span className="h-2.5 w-2.5 rounded-full bg-border" />
           </span>
-          <span className="mx-auto rounded-md bg-zinc-800/60 px-4 py-1 font-mono text-[11px] text-zinc-500">
+          <span className="mx-auto rounded-md bg-muted px-4 py-1 font-mono text-[11px] text-muted-foreground">
             opgrad.dev/project/DEMO/board
           </span>
           <span className="w-10" aria-hidden />
@@ -166,16 +175,16 @@ function BoardMockup() {
         {/* App window */}
         <div className="flex text-left" aria-hidden>
           {/* Sidebar */}
-          <aside className="hidden w-52 shrink-0 border-r border-zinc-800 p-4 sm:block">
+          <aside className="hidden w-52 shrink-0 border-r border-border bg-card p-4 sm:block">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded bg-blue-600 text-[11px] font-semibold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded bg-foreground text-[11px] font-semibold text-background">
                 O
               </span>
               <div>
-                <p className="text-[11px] font-medium text-zinc-200">
+                <p className="text-[11px] font-medium text-foreground">
                   Opgrad Demo
                 </p>
-                <p className="font-mono text-[9px] text-zinc-600">DEMO</p>
+                <p className="font-mono text-[9px] text-muted-foreground">DEMO</p>
               </div>
             </div>
             <nav className="mt-5 space-y-0.5 text-[11px]">
@@ -185,8 +194,8 @@ function BoardMockup() {
                     key={item}
                     className={`rounded px-2 py-1.5 ${
                       item === "Board"
-                        ? "bg-zinc-800/70 font-medium text-zinc-100"
-                        : "text-zinc-500"
+                        ? "bg-muted font-medium text-foreground"
+                        : "text-muted-foreground"
                     }`}
                   >
                     {item}
@@ -194,21 +203,21 @@ function BoardMockup() {
                 ),
               )}
             </nav>
-            <p className="mt-6 px-2 text-[9px] font-medium uppercase tracking-wider text-zinc-600">
+            <p className="mt-6 px-2 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
               Sprint 12
             </p>
             <div className="mt-2 px-2">
-              <div className="h-1.5 rounded-full bg-zinc-800">
-                <div className="h-1.5 w-2/3 rounded-full bg-blue-500" />
+              <div className="h-1.5 rounded-full bg-muted">
+                <div className="h-1.5 w-2/3 rounded-full bg-foreground" />
               </div>
-              <p className="mt-1.5 text-[9px] text-zinc-600">8 of 12 issues done</p>
+              <p className="mt-1.5 text-[9px] text-muted-foreground">8 of 12 issues done</p>
             </div>
           </aside>
 
           {/* Board */}
           <main className="min-w-0 flex-1 p-4">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-medium text-zinc-200">
+              <p className="text-xs font-medium text-foreground">
                 Sprint 12 · Board
               </p>
               <span className="flex -space-x-1.5">
@@ -218,7 +227,7 @@ function BoardMockup() {
               </span>
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <MockColumn name="To Do" dotClass="bg-zinc-600" count={4}>
+              <MockColumn name="To Do" dotClass="bg-muted-foreground" count={4}>
                 <MockCard
                   id="DEMO-18"
                   title="Dark mode for release notes"
@@ -232,7 +241,7 @@ function BoardMockup() {
                   initials="SR"
                 />
               </MockColumn>
-              <MockColumn name="In Progress" dotClass="bg-blue-500" count={3}>
+              <MockColumn name="In Progress" dotClass="bg-warning" count={3}>
                 <MockCard
                   id="DEMO-14"
                   title="Kanban drag-and-drop"
@@ -246,7 +255,7 @@ function BoardMockup() {
                   initials="MK"
                 />
               </MockColumn>
-              <MockColumn name="Done" dotClass="bg-zinc-700" count={5}>
+              <MockColumn name="Done" dotClass="bg-success" count={5}>
                 <MockCard
                   id="DEMO-9"
                   title="Issue sub-tasks"
@@ -270,11 +279,14 @@ function BoardMockup() {
 
 // ─── Feature-row mockups (colors mirror the app's issue badges) ─────────────
 
-const TYPE_ICON: Record<string, { icon: typeof Gem; className: string }> = {
-  EPIC: { icon: Gem, className: "text-purple-400" },
-  STORY: { icon: BookOpen, className: "text-sky-400" },
-  TASK: { icon: ListTodo, className: "text-zinc-500" },
-  BUG: { icon: Bug, className: "text-red-400" },
+const TYPE_ICON: Record<
+  string,
+  { icon: IconComponent; className: string; weight: "fill" | "regular" }
+> = {
+  EPIC: { icon: DiamondIcon, className: "text-foreground", weight: "fill" },
+  STORY: { icon: BookOpenTextIcon, className: "text-info", weight: "fill" },
+  TASK: { icon: ListBulletsIcon, className: "text-muted-foreground", weight: "regular" },
+  BUG: { icon: BugIcon, className: "text-danger", weight: "fill" },
 };
 
 function IssueRow({
@@ -290,18 +302,18 @@ function IssueRow({
   title: string;
   status: string;
 }) {
-  const { icon: Icon, className } = TYPE_ICON[type];
+  const { icon: Icon, className, weight } = TYPE_ICON[type];
   return (
     <div
-      className={`flex items-center gap-2 border-b border-zinc-800/40 py-2 pr-4 last:border-b-0 ${
-        depth === 1 ? "ml-4 border-l border-zinc-800/70 pl-4" : ""
-      } ${depth === 2 ? "ml-8 border-l border-zinc-800/70 pl-4" : ""}`}
+      className={`flex items-center gap-2 border-b border-border/60 py-2 pr-4 last:border-b-0 ${
+        depth === 1 ? "ml-4 border-l border-border pl-4" : ""
+      } ${depth === 2 ? "ml-8 border-l border-border pl-4" : ""}`}
     >
-      <Icon className={`h-3.5 w-3.5 shrink-0 ${className}`} aria-hidden />
-      <span className="w-14 shrink-0 font-mono text-[10px] text-zinc-500">
+      <Icon className={`h-3.5 w-3.5 shrink-0 ${className}`} weight={weight} aria-hidden />
+      <span className="w-14 shrink-0 font-mono text-[10px] text-muted-foreground">
         {id}
       </span>
-      <span className="min-w-0 flex-1 truncate text-xs text-zinc-200">
+      <span className="min-w-0 flex-1 truncate text-xs text-foreground">
         {title}
       </span>
       <StatusPill status={status} />
@@ -314,7 +326,7 @@ function IssueTreeMockup() {
     <Panel
       label="OPS · issue tree"
       right={
-        <span className="font-mono text-[10px] text-zinc-600">7 issues</span>
+        <span className="font-mono text-[10px] text-muted-foreground">7 issues</span>
       }
     >
       <div className="px-2 py-1.5" aria-hidden>
@@ -337,40 +349,40 @@ function BurndownMockup() {
     <Panel
       label="sprint-12 · burndown"
       right={
-        <span className="font-mono text-[10px] text-zinc-600">
+        <span className="font-mono text-[10px] text-muted-foreground">
           6 days left
         </span>
       }
     >
       <div className="p-5" aria-hidden>
-        <div className="flex h-28 items-end gap-1.5 border-b border-l border-zinc-800 pb-0 pl-2">
+        <div className="flex h-28 items-end gap-1.5 border-b border-l border-border pb-0 pl-2">
           {BURNDOWN.map((h, i) => (
             <div
               key={i}
               className={`flex-1 rounded-t-sm ${
-                i === 5 ? "bg-blue-400" : "bg-blue-500/50"
+                i === 5 ? "bg-foreground" : "bg-muted-foreground/25"
               }`}
               style={{ height: `${Math.max(h, 4)}%` }}
             />
           ))}
         </div>
-        <div className="mt-2 flex justify-between font-mono text-[9px] text-zinc-600">
+        <div className="mt-2 flex justify-between font-mono text-[9px] text-muted-foreground">
           <span>day 1</span>
           <span>day 6 · today</span>
           <span>day 10</span>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-zinc-400">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-green-400" /> 8 done
+            <span className="h-1.5 w-1.5 rounded-full bg-success" /> 8 done
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-yellow-400" /> 3 in
+            <span className="h-1.5 w-1.5 rounded-full bg-warning" /> 3 in
             progress
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-zinc-600" /> 1 to do
+            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /> 1 to do
           </span>
-          <span className="ml-auto font-mono text-[10px] text-zinc-600">
+          <span className="ml-auto font-mono text-[10px] text-muted-foreground">
             on track for scope freeze
           </span>
         </div>
@@ -410,29 +422,29 @@ function ReleaseMockup() {
     <Panel
       label="releases"
       right={
-        <span className="font-mono text-[10px] text-zinc-600">3 total</span>
+        <span className="font-mono text-[10px] text-muted-foreground">3 total</span>
       }
     >
       <div aria-hidden>
         {releases.map((r) => (
           <div
             key={r.version}
-            className="flex items-center gap-3 border-b border-zinc-800/40 px-4 py-3 last:border-b-0"
+            className="flex items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0"
           >
-            <span className="w-14 shrink-0 font-mono text-[11px] text-blue-400">
+            <span className="w-14 shrink-0 font-mono text-[11px] text-foreground">
               {r.version}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-zinc-200">
+              <p className="truncate text-xs font-medium text-foreground">
                 {r.name}
               </p>
-              <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+              <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
                 {r.issues} · {r.meta}
               </p>
               {r.progress !== null && (
-                <div className="mt-1.5 h-1 w-full max-w-40 rounded-full bg-zinc-800">
+                <div className="mt-1.5 h-1 w-full max-w-40 rounded-full bg-muted">
                   <div
-                    className="h-1 rounded-full bg-blue-500"
+                    className="h-1 rounded-full bg-foreground"
                     style={{ width: `${r.progress}%` }}
                   />
                 </div>
@@ -442,8 +454,8 @@ function ReleaseMockup() {
           </div>
         ))}
         <div className="px-4 py-2.5">
-          <span className="flex items-center gap-1.5 rounded-md border border-dashed border-zinc-800 px-2.5 py-1.5 text-[11px] text-zinc-500">
-            <Plus className="h-3 w-3" aria-hidden />
+          <span className="flex items-center gap-1.5 rounded-md border border-dashed border-border px-2.5 py-1.5 text-[11px] text-muted-foreground">
+            <PlusIcon className="h-3 w-3" aria-hidden />
             Plan a release
           </span>
         </div>
@@ -452,7 +464,7 @@ function ReleaseMockup() {
   );
 }
 
-// ─── Alternating feature row (Linear pattern: text + product media) ─────────
+// ─── Alternating feature row (text + product media) ─────────────────────────
 
 function FeatureRow({
   eyebrow,
@@ -472,17 +484,17 @@ function FeatureRow({
   return (
     <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
       <div className={flip ? "lg:order-last" : ""}>
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-blue-400">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground">
           {eyebrow}
         </p>
-        <h3 className="mt-3 text-2xl font-bold tracking-[-0.03em] text-zinc-50 sm:text-3xl">
+        <h3 className="mt-3 font-serif text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">
           {title}
         </h3>
-        <p className="mt-4 leading-relaxed text-zinc-400">{body}</p>
-        <ul className="mt-6 space-y-2.5 text-sm text-zinc-300">
+        <p className="mt-4 leading-relaxed text-muted-foreground">{body}</p>
+        <ul className="mt-6 space-y-2.5 text-sm text-foreground">
           {bullets.map((b) => (
             <li key={b} className="flex items-start gap-3">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-blue-400" aria-hidden />
+              <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" weight="bold" aria-hidden />
               {b}
             </li>
           ))}
@@ -498,57 +510,50 @@ function FeatureRow({
 export default function LandingPage() {
   return (
     <>
-      {/* ─── Hero: left-aligned, badge → H1 → sub → CTA trio → product ─── */}
+      {/* ─── Hero: badge → H1 → sub → CTA trio → product ─── */}
       <section className="relative overflow-hidden">
-        {/* Grid backdrop */}
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_80%_60%_at_20%_0%,black_20%,transparent_100%)]"
-        />
-        {/* Blue glow */}
-        <div
-          aria-hidden
-          className="absolute -top-32 left-1/4 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-blue-600/15 blur-[110px]"
-        />
-
-        <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
+        <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1 font-mono text-[11px] text-zinc-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-500" aria-hidden />
+            <span className="reveal inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-[11px] text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
               open source · MIT licensed · free forever
             </span>
 
-            <h1 className="mt-6 text-balance text-5xl font-bold tracking-[-0.04em] text-zinc-50 sm:text-6xl">
+            <h1
+              className="reveal mt-6 text-balance font-serif text-5xl font-medium tracking-[-0.02em] text-foreground sm:text-6xl"
+              style={reveal(1)}
+            >
               The open-source way to{" "}
-              <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
-                plan, track, and ship
-              </span>
+              <em className="italic">plan, track, and ship</em>
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">
+            <p
+              className="reveal mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+              style={reveal(2)}
+            >
               Opgrad is project management for modern teams — issues, sprints,
               boards, and releases in one fast tool. Self-host in minutes with
               zero vendor lock-in.
             </p>
 
-            <div className="mt-8 flex flex-col items-start justify-center gap-3 sm:flex-row">
+            <div className="reveal mt-8 flex flex-col items-start justify-center gap-3 sm:flex-row" style={reveal(3)}>
               <Link
                 href="/register"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-medium text-white shadow-[0_0_28px_rgba(37,99,235,0.35)] transition-colors hover:bg-blue-500 sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[#333333] active:scale-[0.98] sm:w-auto"
               >
                 Get started — it&apos;s free
-                <ArrowRight className="h-4 w-4" aria-hidden />
+                <ArrowRightIcon className="h-4 w-4" aria-hidden />
               </Link>
               <Link
                 href={GITHUB_URL}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/70 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-700 hover:bg-zinc-800/70 sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-muted-foreground/40 hover:bg-muted sm:w-auto"
               >
                 <GitHubIcon className="h-4 w-4" />
                 View on GitHub
               </Link>
             </div>
 
-            <p className="mt-5 font-mono text-xs text-zinc-600">
+            <p className="reveal mt-5 font-mono text-xs text-muted-foreground" style={reveal(4)}>
               docker-ready · postgresql + prisma · no credit card required
             </p>
           </div>
@@ -558,16 +563,16 @@ export default function LandingPage() {
       </section>
 
       {/* ─── Stack strip: honest social proof for self-hosters ─────────── */}
-      <section className="border-y border-zinc-800/60 bg-zinc-900/30">
+      <section className="border-y border-border bg-card">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-6 sm:px-6 md:flex-row md:gap-8">
-          <p className="shrink-0 font-mono text-[11px] uppercase tracking-[0.25em] text-zinc-500">
+          <p className="shrink-0 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
             Built on a stack you already run
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
             {STACK.map((s) => (
               <span
                 key={s}
-                className="rounded-full border border-zinc-800 bg-zinc-950/80 px-3 py-1 font-mono text-xs text-zinc-400"
+                className="rounded-full border border-border bg-background px-3 py-1 font-mono text-xs text-muted-foreground"
               >
                 {s}
               </span>
@@ -580,13 +585,13 @@ export default function LandingPage() {
       <section id="features" className="scroll-mt-20">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="max-w-2xl">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-blue-400">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground">
               Features
             </p>
-            <h2 className="mt-3 text-balance text-3xl font-bold tracking-[-0.03em] text-zinc-50 sm:text-4xl">
+            <h2 className="mt-3 text-balance font-serif text-3xl font-medium tracking-[-0.02em] text-foreground sm:text-4xl">
               Everything your team needs to ship
             </h2>
-            <p className="mt-4 text-zinc-400">
+            <p className="mt-4 text-muted-foreground">
               No plugin marketplace, no per-seat pricing games. Just the tools
               a delivery team actually uses, in one coherent product.
             </p>
@@ -633,37 +638,37 @@ export default function LandingPage() {
           <div className="mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
-                icon: Users,
+                icon: UsersIcon,
                 title: "Groups & permissions",
                 body: "Admins, members, and guests. Share projects privately with exactly the right people.",
               },
               {
-                icon: GitPullRequest,
+                icon: GitPullRequestIcon,
                 title: "Repository links",
                 body: "Connect repositories and keep branches, commits, and issues in context.",
               },
               {
-                icon: History,
+                icon: ClockCountdownIcon,
                 title: "Activity & history",
                 body: "Every change recorded — who did what, when, and why.",
               },
               {
-                icon: Zap,
+                icon: LightningIcon,
                 title: "Fast & type-safe",
                 body: "Strict TypeScript and Zod end to end. Server-rendered, instant loads.",
               },
             ].map(({ icon: Icon, title, body }) => (
               <div
                 key={title}
-                className="rounded-xl border border-zinc-800/70 bg-zinc-900/30 p-5 transition-colors hover:border-zinc-700"
+                className="rounded-xl border border-border bg-background p-5 transition-shadow hover:shadow-[0_2px_8px_rgba(17,17,17,0.04)]"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
-                  <Icon className="h-4 w-4" aria-hidden />
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-foreground">
+                  <Icon className="h-4 w-4" weight="fill" aria-hidden />
                 </span>
-                <h3 className="mt-3.5 text-sm font-semibold text-zinc-100">
+                <h3 className="mt-3.5 text-sm font-semibold text-foreground">
                   {title}
                 </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                   {body}
                 </p>
               </div>
@@ -675,21 +680,21 @@ export default function LandingPage() {
       {/* ─── Quick start ────────────────────────────────────────────────── */}
       <section
         id="quickstart"
-        className="scroll-mt-20 border-t border-zinc-800/60"
+        className="scroll-mt-20 border-t border-border bg-card"
       >
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-2">
           <div>
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-blue-400">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground">
               Quick start
             </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-zinc-50 sm:text-4xl">
+            <h2 className="mt-3 font-serif text-3xl font-medium tracking-[-0.02em] text-foreground sm:text-4xl">
               Run it in minutes
             </h2>
-            <p className="mt-4 text-zinc-400">
+            <p className="mt-4 text-muted-foreground">
               Opgrad is a standard Next.js + PostgreSQL app. Clone it, point it
               at a database, and you have a fully working tracker you own.
             </p>
-            <ul className="mt-6 space-y-3 text-sm text-zinc-300">
+            <ul className="mt-6 space-y-3 text-sm text-foreground">
               {[
                 "One-command Docker setup with PostgreSQL",
                 "Prisma schema and seed data included",
@@ -697,34 +702,34 @@ export default function LandingPage() {
                 "Playwright test suite out of the box",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-3">
-                  <Check className="h-4 w-4 shrink-0 text-blue-400" aria-hidden />
+                  <CheckIcon className="h-4 w-4 shrink-0 text-success" weight="bold" aria-hidden />
                   {item}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-xl shadow-black/40">
-            <div className="flex items-center gap-2 border-b border-zinc-800 px-4 py-2.5">
+          <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
+            <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
               <span className="flex gap-1.5" aria-hidden>
-                <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-                <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-                <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
+                <span className="h-2.5 w-2.5 rounded-full bg-border" />
+                <span className="h-2.5 w-2.5 rounded-full bg-border" />
+                <span className="h-2.5 w-2.5 rounded-full bg-border" />
               </span>
-              <span className="ml-2 font-mono text-[11px] text-zinc-500">
+              <span className="ml-2 font-mono text-[11px] text-muted-foreground">
                 terminal
               </span>
             </div>
-            <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-7 text-zinc-300">
+            <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-7 text-foreground">
               <code>
-                <span className="text-blue-400">$</span> git clone{" "}
+                <span className="text-muted-foreground">$</span> git clone{" "}
                 {GITHUB_URL}.git{"\n"}
-                <span className="text-blue-400">$</span> cd opgrad{"\n"}
-                <span className="text-blue-400">$</span> docker compose up -d{"\n"}
-                <span className="text-blue-400">$</span> npm install{"\n"}
-                <span className="text-blue-400">$</span> npm run db:init{"\n"}
-                <span className="text-blue-400">$</span> npm run dev{"\n"}
-                <span className="text-zinc-500">
+                <span className="text-muted-foreground">$</span> cd opgrad{"\n"}
+                <span className="text-muted-foreground">$</span> docker compose up -d{"\n"}
+                <span className="text-muted-foreground">$</span> npm install{"\n"}
+                <span className="text-muted-foreground">$</span> npm run db:init{"\n"}
+                <span className="text-muted-foreground">$</span> npm run dev{"\n"}
+                <span className="text-success">
                   {"→ "}Opgrad ready on http://localhost:3000
                 </span>
               </code>
@@ -733,17 +738,17 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Open source (Supabase "from day one" pattern) ─────────────── */}
+      {/* ─── Open source ───────────────────────────────────────────────── */}
       <section
         id="open-source"
-        className="scroll-mt-20 border-t border-zinc-800/60"
+        className="scroll-mt-20 border-t border-border"
       >
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-balance text-3xl font-bold tracking-[-0.03em] text-zinc-50 sm:text-4xl">
+            <h2 className="text-balance font-serif text-3xl font-medium tracking-[-0.02em] text-foreground sm:text-4xl">
               Open source from day one
             </h2>
-            <p className="mt-4 leading-relaxed text-zinc-400">
+            <p className="mt-4 leading-relaxed text-muted-foreground">
               One codebase, every feature. Read it, fork it, run it on your own
               infrastructure — and keep your data under your control.
             </p>
@@ -752,32 +757,37 @@ export default function LandingPage() {
           <div className="mt-12 grid gap-4 sm:grid-cols-3">
             {[
               {
-                icon: ShieldCheck,
+                icon: ShieldCheckIcon,
+                chip: "bg-success-soft text-success",
                 title: "MIT licensed",
                 body: "Read every line, file an issue, or send a pull request. No CLA games, no license surprises.",
               },
               {
-                icon: Boxes,
+                icon: CubeIcon,
+                chip: "bg-info-soft text-info",
                 title: "Your infrastructure",
                 body: "Your servers, your Postgres, your rules. Data never leaves your network.",
               },
               {
-                icon: Gem,
+                icon: DiamondIcon,
+                chip: "bg-danger-soft text-danger",
                 title: "No open-core bait",
                 body: "Every feature ships in the public repo. No paid tier, no per-seat pricing, no upsell.",
               },
-            ].map(({ icon: Icon, title, body }) => (
+            ].map(({ icon: Icon, chip, title, body }) => (
               <div
                 key={title}
-                className="rounded-xl border border-zinc-800/70 bg-zinc-900/30 p-6"
+                className="rounded-xl border border-border bg-background p-6"
               >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
-                  <Icon className="h-4.5 w-4.5" aria-hidden />
+                <span
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${chip}`}
+                >
+                  <Icon className="h-4.5 w-4.5" weight="fill" aria-hidden />
                 </span>
-                <h3 className="mt-4 text-sm font-semibold text-zinc-100">
+                <h3 className="mt-4 text-sm font-semibold text-foreground">
                   {title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                   {body}
                 </p>
               </div>
@@ -787,41 +797,37 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href={GITHUB_URL}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-zinc-100 px-5 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:bg-white sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[#333333] active:scale-[0.98] sm:w-auto"
             >
               <GitHubIcon className="h-4 w-4" />
               Star on GitHub
             </Link>
             <Link
               href="/register"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-700 sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-muted-foreground/40 hover:bg-muted sm:w-auto"
             >
               Try the live demo
-              <ArrowRight className="h-4 w-4" aria-hidden />
+              <ArrowRightIcon className="h-4 w-4" aria-hidden />
             </Link>
           </div>
         </div>
       </section>
 
       {/* ─── Final CTA: repeat the hero promise ────────────────────────── */}
-      <section className="relative overflow-hidden border-t border-zinc-800/60">
-        <div
-          aria-hidden
-          className="absolute -bottom-40 left-1/2 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-blue-600/10 blur-[110px]"
-        />
-        <div className="relative mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 sm:py-28">
-          <h2 className="text-balance text-3xl font-bold tracking-[-0.03em] text-zinc-50 sm:text-4xl">
+      <section className="border-t border-border bg-card">
+        <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 sm:py-28">
+          <h2 className="text-balance font-serif text-3xl font-medium tracking-[-0.02em] text-foreground sm:text-4xl">
             Start your first sprint tonight
           </h2>
-          <p className="mt-4 text-zinc-400">
+          <p className="mt-4 text-muted-foreground">
             Set up in minutes. Invite your team. Delete the other six tabs.
           </p>
           <Link
             href="/register"
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 text-sm font-medium text-white shadow-[0_0_28px_rgba(37,99,235,0.35)] transition-colors hover:bg-blue-500"
+            className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[#333333] active:scale-[0.98]"
           >
             Create your workspace
-            <ArrowRight className="h-4 w-4" aria-hidden />
+            <ArrowRightIcon className="h-4 w-4" aria-hidden />
           </Link>
         </div>
       </section>

@@ -1,17 +1,18 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Folder, Globe, Lock, Rocket, Settings, Trash2 } from "lucide-react";
+import {
+  FolderIcon,
+  GearSixIcon,
+  GlobeHemisphereWestIcon,
+  LockIcon,
+  RocketLaunchIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
-import {
-  StatusBadge,
-  TypeIcon,
-  PriorityDot,
-} from "@/components/issue-badges";
+import { StatusBadge } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
-import { StatusSelect } from "@/components/status-select";
-import { AssigneeSelect } from "@/components/assignee-select";
 import { SprintsPanel } from "@/components/sprints-panel";
 import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
 import { IssueGroups, type IssueGroup } from "@/components/issue-groups";
@@ -70,12 +71,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   if (!(await canViewProject(currentUser, project.id))) {
     notFound();
   }
-
-  // Assignees can be any user of the app, not just project members
-  const users = await prisma.user.findMany({
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
 
   const issues = await prisma.issue.findMany({
     where: { projectId: project.id },
@@ -197,10 +192,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           {project.icon ? (
             <span className="text-4xl">{project.icon}</span>
           ) : (
-            <Folder className="h-9 w-9 text-muted-foreground" aria-hidden />
+            <FolderIcon className="h-9 w-9 text-muted-foreground" weight="fill" aria-hidden />
           )}
           <div>
-            <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
+            <h1 className="font-serif text-2xl font-medium tracking-[-0.02em] sm:text-3xl">
               {project.name}
             </h1>
             <span className="inline-flex items-center gap-1.5 font-mono text-sm text-muted-foreground">
@@ -215,9 +210,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
                 }
               >
                 {project.isPublic ? (
-                  <Globe className="h-3 w-3" aria-hidden />
+                  <GlobeHemisphereWestIcon className="h-3 w-3" aria-hidden />
                 ) : (
-                  <Lock className="h-3 w-3" aria-hidden />
+                  <LockIcon className="h-3 w-3" aria-hidden />
                 )}
                 {project.isPublic ? "Public" : "Private"}
               </span>
@@ -226,16 +221,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           <div className="ml-auto flex items-center gap-2">
             <Link
               href={`/project/${project.key}/releases`}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
-              <Rocket className="h-3.5 w-3.5" aria-hidden />
+              <RocketLaunchIcon className="h-3.5 w-3.5" aria-hidden />
               Releases
             </Link>
             <Link
               href={`/project/${project.key}/settings`}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
-              <Settings className="h-3.5 w-3.5" aria-hidden />
+              <GearSixIcon className="h-3.5 w-3.5" aria-hidden />
               Settings
             </Link>
             <DeleteButton
@@ -243,9 +238,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               confirmMessage={`Delete project "${project.name}" (${project.key})?\n\nThis permanently deletes the project and all of its ${project._count.issues} issues, sprints, and boards. This cannot be undone.`}
               label="Delete Project"
               successRedirect="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
+              className="inline-flex items-center gap-1.5 rounded-md border border-danger/30 px-3.5 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
             >
-              <Trash2 className="h-4 w-4" aria-hidden />
+              <TrashIcon className="h-4 w-4" aria-hidden />
               Delete Project
             </DeleteButton>
           </div>
@@ -281,7 +276,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
                 {(
                   [
                     { label: "List", view: undefined, href: `/project/${project.key}`, first: true, last: false },
-                    { label: "Tree", view: "tree", href: `/project/${project.key}?view=tree`, first: false, last: false },
                     { label: "Release", view: "release", href: `/project/${project.key}?view=release`, first: false, last: false },
                     { label: "Sprints", view: "sprints", href: `/project/${project.key}?view=sprints`, first: false, last: true },
                   ] as { label: string; view?: string; href: string; first: boolean; last: boolean }[]
@@ -303,7 +297,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             </div>
             <Link
               href={`/project/${project.key}/new-issue`}
-              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
             >
               + New Issue
             </Link>
@@ -319,88 +313,12 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               </Link>
               .
             </div>
-          ) : view === "tree" ? (
-            <IssueTree nodes={treeRoots} canEdit={!!currentUser} />
           ) : view === "release" ? (
             <IssueGroups groups={releaseGroups} canEdit={!!currentUser} />
           ) : view === "sprints" ? (
             <IssueGroups groups={sprintGroups} canEdit={!!currentUser} />
           ) : (
-            <div className="overflow-x-auto rounded-xl border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">ID</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Type</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Title</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Priority</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Assignee</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Updated</th>
-                    <th className="px-4 py-3" aria-label="Actions" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {issues.map((issue) => (
-                    <tr key={issue.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                        <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
-                          {issue.displayId}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3">
-                        <TypeIcon type={issue.type} />
-                      </td>
-                      <td className="px-4 py-3 font-medium">
-                        <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
-                          {issue.title}
-                        </Link>
-                        {issue._count.subtasks > 0 && (
-                          <span className="ml-2 text-xs text-muted-foreground">
-                            +{issue._count.subtasks} sub-tasks
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <PriorityDot priority={issue.priority} />
-                          <span className="text-xs">{issue.priority}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusSelect
-                          displayId={issue.displayId}
-                          status={issue.status}
-                          canEdit={!!currentUser}
-                        />
-                      </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
-                        <AssigneeSelect
-                          displayId={issue.displayId}
-                          assigneeId={issue.assigneeId}
-                          users={users}
-                          canEdit={!!currentUser}
-                          className="w-28 rounded-md border bg-background px-1.5 py-1 text-xs outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50"
-                        />
-                      </td>
-                      <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground">
-                        {formatDate(issue.updatedAt)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <DeleteButton
-                          endpoint={`/api/issues/${issue.displayId}`}
-                          confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
-                          label={`Delete ${issue.displayId}`}
-                          className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden />
-                        </DeleteButton>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <IssueTree nodes={treeRoots} canEdit={!!currentUser} />
           )}
         </div>
 
@@ -411,7 +329,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Project Lead</h3>
             {project.lead ? (
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground">
                   {project.lead.name[0]}
                 </span>
                 <div>
@@ -440,7 +358,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               <ul className="space-y-2">
                 {defaultGroupMembers.map((m) => (
                   <li key={m.userId} className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-foreground">
                       {m.user.name[0]}
                     </span>
                     <span className="text-sm">{m.user.name}</span>

@@ -146,7 +146,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
       noValidate
     >
       {serverError && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-300">
+        <div className="rounded-md border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger">
           {serverError}
         </div>
       )}
@@ -178,7 +178,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
             htmlFor="title"
             className="mb-1.5 block text-sm font-medium text-foreground"
           >
-            Title <span className="text-red-500">*</span>
+            Title <span className="text-danger">*</span>
           </label>
           <input
             id="title"
@@ -189,9 +189,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
             {...register("title")}
           />
           {errors.title && (
-            <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-              {errors.title.message}
-            </p>
+            <p className="mt-1 text-xs text-danger">{errors.title.message}</p>
           )}
         </div>
       </div>
@@ -214,9 +212,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
           {...register("summary")}
         />
         {errors.summary && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.summary.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.summary.message}</p>
         )}
       </div>
 
@@ -418,7 +414,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
             {...register("storyPoints")}
           />
           {errors.storyPoints && (
-            <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+            <p className="mt-1 text-xs text-danger">
               {errors.storyPoints.message}
             </p>
           )}
@@ -456,7 +452,7 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+            className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
           >
             {isSubmitting ? "Creating…" : "Create Issue"}
           </button>

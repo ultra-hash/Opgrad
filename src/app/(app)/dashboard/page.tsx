@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Folder, Lock, Trash2 } from "lucide-react";
+import { FolderIcon, LockIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { visibleProjectFilter } from "@/lib/projects";
@@ -45,7 +45,7 @@ export default async function Home() {
 
   function ProjectCard({ project }: { project: (typeof projects)[0] }) {
     return (
-      <div className="group relative rounded-xl border bg-card p-5 transition-all hover:border-primary/50 hover:shadow-md">
+      <div className="group relative rounded-xl border bg-card p-5 transition-all hover:border-muted-foreground/30 hover:shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
         {/* Stretched link: keeps whole-card navigation without nesting a button inside <a> */}
         <Link
           href={`/project/${project.key}`}
@@ -58,7 +58,7 @@ export default async function Home() {
             {project.icon ? (
               <span className="text-2xl">{project.icon}</span>
             ) : (
-              <Folder className="h-6 w-6 text-muted-foreground" aria-hidden />
+              <FolderIcon className="h-6 w-6 text-muted-foreground" weight="fill" aria-hidden />
             )}
             <div>
               <h3 className="font-semibold text-foreground group-hover:text-primary">
@@ -72,7 +72,7 @@ export default async function Home() {
                     title="Private project"
                     data-testid="private-badge"
                   >
-                    <Lock className="h-3 w-3" aria-hidden />
+                    <LockIcon className="h-3 w-3" aria-hidden />
                     Private
                   </span>
                 )}
@@ -85,9 +85,9 @@ export default async function Home() {
               endpoint={`/api/projects/${project.id}`}
               confirmMessage={`Delete project "${project.name}" (${project.key}) and all of its ${project._count.issues} issues? This cannot be undone.`}
               label={`Delete ${project.name}`}
-              className="rounded p-1 text-muted-foreground opacity-0 transition-all hover:bg-red-50 hover:text-red-600 focus-visible:opacity-100 disabled:opacity-50 group-hover:opacity-100 dark:hover:bg-red-900/20"
+              className="rounded p-1 text-muted-foreground opacity-0 transition-all hover:bg-danger-soft hover:text-danger focus-visible:opacity-100 disabled:opacity-50 group-hover:opacity-100"
             >
-              <Trash2 className="h-4 w-4" aria-hidden />
+              <TrashIcon className="h-4 w-4" aria-hidden />
             </DeleteButton>
           </div>
         </div>
@@ -117,7 +117,7 @@ export default async function Home() {
                   unoptimized
                 />
               ) : (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-foreground">
                   {project.lead.name[0]}
                 </span>
               )}
@@ -133,11 +133,8 @@ export default async function Home() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Hero */}
       <div className="mb-10 text-center sm:text-left">
-        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
-          Welcome to{" "}
-          <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
-            Opgrad
-          </span>
+        <h1 className="font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">
+          Welcome to Opgrad
         </h1>
         <p className="mt-2 text-lg text-muted-foreground">
           Smarter project management, open source, better UX.
@@ -152,7 +149,7 @@ export default async function Home() {
           {user?.role === "ADMIN" && (
             <Link
               href="/project/new"
-              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
             >
               + New Project
             </Link>
@@ -169,7 +166,7 @@ export default async function Home() {
             {user?.role === "ADMIN" && (
               <Link
                 href="/project/new"
-                className="mt-4 inline-block rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground"
+                className="mt-4 inline-block rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
               >
                 Create Project
               </Link>
@@ -248,9 +245,9 @@ export default async function Home() {
                         endpoint={`/api/issues/${issue.displayId}`}
                         confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
                         label={`Delete ${issue.displayId}`}
-                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden />
+                        <TrashIcon className="h-4 w-4" aria-hidden />
                       </DeleteButton>
                     </td>
                   </tr>

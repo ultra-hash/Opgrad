@@ -70,18 +70,18 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
 
       <div className="mt-4 mb-8">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
+          <h1 className="font-serif text-2xl font-medium tracking-[-0.02em] sm:text-3xl">
             {release.name}
           </h1>
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
               release.status === "RELEASED"
-                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                ? "bg-success-soft text-success"
                 : release.status === "IN_PROGRESS"
-                  ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                  ? "bg-info-soft text-info"
                   : release.status === "CLOSED"
                     ? "bg-muted text-muted-foreground"
-                    : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    : "bg-warning-soft text-warning"
             }`}
           >
             {statusLabel(release.status)}

@@ -97,7 +97,7 @@ function CommentItem({
   return (
     <li className={depth > 0 ? "mt-3" : ""}>
       <div className="flex gap-3">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground">
           {comment.user.name[0]}
         </span>
         <div className="min-w-0 flex-1">
@@ -124,7 +124,7 @@ function CommentItem({
               <button
                 type="button"
                 onClick={deleteComment}
-                className="text-xs text-muted-foreground transition-colors hover:text-red-600"
+                className="text-xs text-muted-foreground transition-colors hover:text-danger"
               >
                 Delete
               </button>
@@ -143,13 +143,13 @@ function CommentItem({
                 className={textareaClasses}
               />
               {error && (
-                <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+                <p className="text-xs text-danger">{error}</p>
               )}
               <div className="flex items-center justify-end">
                 <button
                   type="submit"
                   disabled={isSubmitting || !replyBody.trim()}
-                  className="rounded-full bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                  className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
                 >
                   {isSubmitting ? "Replying…" : "Reply"}
                 </button>
@@ -259,12 +259,12 @@ export function CommentsSection({
             aria-label="Comment body"
             className={textareaClasses}
           />
-          {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p className="text-xs text-danger">{error}</p>}
           <div className="flex items-center justify-end">
             <button
               type="submit"
               disabled={isSubmitting || !body.trim()}
-              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
             >
               {isSubmitting ? "Posting…" : "Comment"}
             </button>

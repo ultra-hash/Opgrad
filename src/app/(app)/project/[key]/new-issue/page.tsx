@@ -73,7 +73,7 @@ export default async function NewIssuePage({ params }: PageProps) {
       </div>
 
       <div className="mt-4 mb-8">
-        <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
+        <h1 className="font-serif text-2xl font-medium tracking-[-0.02em] sm:text-3xl">
           Create New Issue
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">

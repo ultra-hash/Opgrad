@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { formatDate } from "@/lib/utils";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -63,7 +63,7 @@ export function ActivityFeed({ entries }: ActivityFeedProps) {
           )}
         </h3>
         <span aria-hidden="true" className="text-muted-foreground">
-          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          {open ? <CaretDownIcon className="h-3.5 w-3.5" /> : <CaretRightIcon className="h-3.5 w-3.5" />}
         </span>
       </button>
 

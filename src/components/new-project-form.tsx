@@ -58,7 +58,7 @@ export function NewProjectForm() {
       noValidate
     >
       {serverError && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-300">
+        <div className="rounded-md border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger">
           {serverError}
         </div>
       )}
@@ -69,7 +69,7 @@ export function NewProjectForm() {
           htmlFor="name"
           className="mb-1.5 block text-sm font-medium text-foreground"
         >
-          Project Name <span className="text-red-500">*</span>
+          Project Name <span className="text-danger">*</span>
         </label>
         <input
           id="name"
@@ -79,9 +79,7 @@ export function NewProjectForm() {
           {...register("name")}
         />
         {errors.name && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.name.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
         )}
       </div>
 
@@ -91,7 +89,7 @@ export function NewProjectForm() {
           htmlFor="key"
           className="mb-1.5 block text-sm font-medium text-foreground"
         >
-          Project Key <span className="text-red-500">*</span>
+          Project Key <span className="text-danger">*</span>
         </label>
         <input
           id="key"
@@ -109,9 +107,7 @@ export function NewProjectForm() {
           .
         </p>
         {errors.key && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.key.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.key.message}</p>
         )}
       </div>
 
@@ -126,14 +122,12 @@ export function NewProjectForm() {
         <input
           id="icon"
           type="text"
-          placeholder="e.g. 🚀"
+          placeholder="Shown next to the project name"
           className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
           {...register("icon")}
         />
         {errors.icon && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.icon.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.icon.message}</p>
         )}
       </div>
 
@@ -154,9 +148,7 @@ export function NewProjectForm() {
           {...register("description")}
         />
         {errors.description && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.description.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.description.message}</p>
         )}
       </div>
 
@@ -171,7 +163,7 @@ export function NewProjectForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+          className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
         >
           {isSubmitting ? "Creating…" : "Create Project"}
         </button>

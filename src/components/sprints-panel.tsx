@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Pencil, Trash2 } from "lucide-react";
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { DeleteButton } from "@/components/delete-button";
 
 const SPRINT_STATUSES = ["PLANNING", "ACTIVE", "COMPLETED", "CANCELLED"] as const;
@@ -180,7 +180,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
               {...register("name")}
             />
             {errors.name && (
-              <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+              <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -220,7 +220,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
               </label>
               <input id="sprint-end" type="date" className={inputClass} {...register("endDate")} />
               {errors.endDate && (
-                <p className="mt-1 text-xs text-red-600">{errors.endDate.message}</p>
+                <p className="mt-1 text-xs text-danger">{errors.endDate.message}</p>
               )}
             </div>
           </div>
@@ -228,14 +228,14 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-full bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Sprint"}
             </button>
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+              className="rounded-md border px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
             >
               Cancel
             </button>
@@ -264,15 +264,15 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
                         onClick={() => openEdit(sprint)}
                         className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
-                        <Pencil className="h-4 w-4" aria-hidden />
+                        <PencilSimpleIcon className="h-4 w-4" aria-hidden />
                       </button>
                       <DeleteButton
                         endpoint={`/api/sprints/${sprint.id}`}
                         confirmMessage={`Delete sprint "${sprint.name}"?\n\nIssues stay in the project but lose their sprint assignment. This cannot be undone.`}
                         label={`Delete ${sprint.name}`}
-                        className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                        className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden />
+                        <TrashIcon className="h-4 w-4" aria-hidden />
                       </DeleteButton>
                     </>
                   )}

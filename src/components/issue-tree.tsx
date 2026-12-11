@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { TypeIcon, PriorityDot } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
 
@@ -35,7 +35,7 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
         {Array.from({ length: depth }).map((_, i) => (
           <span key={i} aria-hidden="true" className="w-6 shrink-0 border-l" />
         ))}
-        <div className="flex flex-1 items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/30">
+        <div className="flex flex-1 items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/30">
           {hasChildren ? (
             <button
               type="button"
@@ -53,19 +53,14 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
               }
               className="w-4 shrink-0 text-muted-foreground transition-colors hover:text-foreground"
             >
-              {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden />}
+              {isCollapsed ? <CaretRightIcon className="h-3.5 w-3.5" aria-hidden /> : <CaretDownIcon className="h-3.5 w-3.5" aria-hidden />}
             </button>
           ) : (
             <span className="w-4 shrink-0" />
           )}
+          <span className="shrink-0 font-mono text-xs text-muted-foreground">{node.displayId}</span>
           <TypeIcon type={node.type} />
-          <Link
-            href={`/issue/${node.displayId}`}
-            className="shrink-0 font-mono text-xs text-muted-foreground hover:text-primary"
-          >
-            {node.displayId}
-          </Link>
-          <Link href={`/issue/${node.displayId}`} className="flex-1 truncate text-sm font-medium hover:text-primary">
+          <Link href={`/issue/${node.displayId}`} className="flex-1 truncate hover:text-primary">
             {node.title}
           </Link>
           <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
@@ -79,7 +74,7 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
             displayId={node.displayId}
             status={node.status}
             canEdit={canEdit}
-            className="w-32 rounded-md border bg-background px-1.5 py-1 text-xs"
+            className="w-32 rounded-md border bg-background px-2 py-1 text-xs"
           />
         </div>
       </div>
@@ -107,7 +102,7 @@ export function IssueTree({ nodes, canEdit }: IssueTreeProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   return (
-    <div className="overflow-x-auto rounded-xl border py-2" data-testid="issue-tree">
+    <div className="overflow-x-auto rounded-xl border divide-y" data-testid="issue-tree">
       {nodes.map((node) => (
         <TreeRow
           key={node.id}

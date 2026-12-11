@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Globe, Lock } from "lucide-react";
+import { GlobeHemisphereWestIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import { z } from "zod";
 
 const settingsSchema = z.object({
@@ -167,7 +167,7 @@ export function ProjectSettingsForm({
             {...register("icon")}
           />
           {errors.icon && (
-            <p className="mt-1 text-xs text-red-600">{errors.icon.message}</p>
+            <p className="mt-1 text-xs text-danger">{errors.icon.message}</p>
           )}
         </div>
         <div>
@@ -183,7 +183,7 @@ export function ProjectSettingsForm({
             {...register("name")}
           />
           {errors.name && (
-            <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+            <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
           )}
         </div>
       </div>
@@ -202,7 +202,7 @@ export function ProjectSettingsForm({
           {...register("description")}
         />
         {errors.description && (
-          <p className="mt-1 text-xs text-red-600">{errors.description.message}</p>
+          <p className="mt-1 text-xs text-danger">{errors.description.message}</p>
         )}
       </div>
 
@@ -223,7 +223,7 @@ export function ProjectSettingsForm({
         <div className="grid gap-2 sm:grid-cols-2">
           <VisibilityOption
             testId="visibility-public"
-            icon={<Globe className="mt-0.5 h-4 w-4" aria-hidden />}
+            icon={<GlobeHemisphereWestIcon className="mt-0.5 h-4 w-4" aria-hidden />}
             title="Public"
             description="Visible to anyone, including visitors who are not signed in."
             selected={visibility}
@@ -231,7 +231,7 @@ export function ProjectSettingsForm({
           />
           <VisibilityOption
             testId="visibility-private"
-            icon={<Lock className="mt-0.5 h-4 w-4" aria-hidden />}
+            icon={<LockIcon className="mt-0.5 h-4 w-4" aria-hidden />}
             title="Private"
             description="Visible only to project members and site admins."
             selected={!visibility}
@@ -241,12 +241,12 @@ export function ProjectSettingsForm({
       </fieldset>
 
       {serverError && (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {serverError}
         </p>
       )}
       {saved && (
-        <p className="text-sm text-green-600" data-testid="settings-saved">
+        <p className="text-sm text-success" data-testid="settings-saved">
           Settings saved.
         </p>
       )}
@@ -254,7 +254,7 @@ export function ProjectSettingsForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+        className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
       >
         {isSubmitting ? "Saving…" : "Save Settings"}
       </button>

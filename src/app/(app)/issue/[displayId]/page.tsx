@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import {
@@ -239,7 +239,7 @@ export default async function IssuePage({ params }: PageProps) {
             <TypeIcon type={issue.type} />
             <span className="font-mono text-xs text-muted-foreground">{issue.displayId}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-[-0.03em]">{issue.title}</h1>
+          <h1 className="font-serif text-2xl font-medium tracking-[-0.02em]">{issue.title}</h1>
 
           {/* Parent issue */}
           {issue.parentIssue && (
@@ -371,8 +371,8 @@ export default async function IssuePage({ params }: PageProps) {
           />
 
           {/* Danger zone */}
-          <div className="rounded-xl border border-red-200 p-4 dark:border-red-900/40">
-            <h3 className="mb-2 text-sm font-semibold text-red-600 dark:text-red-400">
+          <div className="rounded-xl border border-danger/20 p-4">
+            <h3 className="mb-2 text-sm font-semibold text-danger">
               Danger Zone
             </h3>
             <DeleteButton
@@ -380,9 +380,9 @@ export default async function IssuePage({ params }: PageProps) {
               confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
               label="Delete Issue"
               successRedirect={`/project/${issue.project.key}`}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-danger/30 px-3.5 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
             >
-              <Trash2 className="h-4 w-4" aria-hidden />
+              <TrashIcon className="h-4 w-4" aria-hidden />
               Delete Issue
             </DeleteButton>
           </div>

@@ -1,13 +1,28 @@
 "use client";
 
 import { useState } from "react";
+import type { ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
-import { Archive, Pencil, Play, Rocket, Trash2, Undo2, type LucideIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  ArrowCounterClockwiseIcon,
+  PencilSimpleIcon,
+  PlayIcon,
+  RocketLaunchIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { DeleteButton } from "@/components/delete-button";
+
+/** Minimal structural type for a Phosphor icon component. */
+type ActionIcon = ComponentType<{
+  className?: string;
+  weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone";
+  "aria-hidden"?: boolean | "true" | "false";
+}>;
 
 const releaseFormSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -26,13 +41,10 @@ export interface ReleaseData {
 }
 
 const STATUS_STYLES: Record<ReleaseData["status"], string> = {
-  PLANNED:
-    "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-  IN_PROGRESS:
-    "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  RELEASED:
-    "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  CLOSED: "bg-muted text-muted-foreground",
+  PLANNED: "bg-muted text-muted-foreground",
+  IN_PROGRESS: "bg-info-soft text-info",
+  RELEASED: "bg-success-soft text-success",
+  CLOSED: "bg-danger-soft text-danger",
 };
 
 const STATUS_LABELS: Record<ReleaseData["status"], string> = {
@@ -45,34 +57,34 @@ const STATUS_LABELS: Record<ReleaseData["status"], string> = {
 /** Which lifecycle action a status offers (plus its API target). */
 const STATUS_ACTIONS: Record<
   ReleaseData["status"],
-  { label: string; icon: LucideIcon; target: ReleaseData["status"]; className: string }[]
+  { label: string; icon: ActionIcon; target: ReleaseData["status"]; className: string }[]
 > = {
   PLANNED: [
     {
       label: "Start",
-      icon: Play,
+      icon: PlayIcon,
       target: "IN_PROGRESS",
-      className: "text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20",
+      className: "text-info hover:bg-info-soft",
     },
   ],
   IN_PROGRESS: [
     {
       label: "Roll back",
-      icon: Undo2,
+      icon: ArrowCounterClockwiseIcon,
       target: "PLANNED",
       className: "text-muted-foreground hover:bg-muted",
     },
     {
       label: "Cut release",
-      icon: Rocket,
+      icon: RocketLaunchIcon,
       target: "RELEASED",
-      className: "text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20",
+      className: "text-success hover:bg-success-soft",
     },
   ],
   RELEASED: [
     {
       label: "Close",
-      icon: Archive,
+      icon: ArchiveIcon,
       target: "CLOSED",
       className: "text-muted-foreground hover:bg-muted",
     },
@@ -202,7 +214,7 @@ export function ReleasesPanel({
         <button
           type="button"
           onClick={startCreate}
-          className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
         >
           + New Release
         </button>
@@ -232,7 +244,7 @@ export function ReleasesPanel({
               {...register("name")}
             />
             {errors.name && (
-              <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+              <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
             )}
           </div>
           <div>
@@ -246,7 +258,7 @@ export function ReleasesPanel({
             />
           </div>
           {serverError && (
-            <p className="text-sm text-red-600" role="alert">
+            <p className="text-sm text-danger" role="alert">
               {serverError}
             </p>
           )}
@@ -254,14 +266,14 @@ export function ReleasesPanel({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Release"}
             </button>
             <button
               type="button"
               onClick={cancel}
-              className="rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               Cancel
             </button>
@@ -331,15 +343,15 @@ export function ReleasesPanel({
                       onClick={() => startEdit(release)}
                       className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
-                      <Pencil className="h-4 w-4" aria-hidden />
+                      <PencilSimpleIcon className="h-4 w-4" aria-hidden />
                     </button>
                     <DeleteButton
                       endpoint={`/api/releases/${release.id}`}
                       confirmMessage={`Delete release "${release.name}"?\n\nThe ${release.issueCount} issue(s) tagged with it will keep existing but lose their release tag. This cannot be undone.`}
                       label={`Delete ${release.name}`}
-                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                     >
-                      <Trash2 className="h-4 w-4" aria-hidden />
+                      <TrashIcon className="h-4 w-4" aria-hidden />
                     </DeleteButton>
                   </>
                 )}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 
 export interface GroupData {
   id: string;
@@ -80,7 +80,7 @@ function GroupCard({ group, users, canEdit }: GroupCardProps) {
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium">{group.name}</span>
         {group.isDefault && (
-          <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
             default
           </span>
         )}
@@ -95,7 +95,7 @@ function GroupCard({ group, users, canEdit }: GroupCardProps) {
         <ul className="mt-1.5 space-y-1">
           {group.members.map((m) => (
             <li key={m.id} className="flex items-center gap-1.5 text-xs">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[9px] font-medium text-primary">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[9px] font-medium text-foreground">
                 {m.name[0]}
               </span>
               <span>{m.name}</span>
@@ -106,9 +106,9 @@ function GroupCard({ group, users, canEdit }: GroupCardProps) {
                   title={`Remove ${m.name}`}
                   onClick={() => removeMember(m.id, m.name)}
                   disabled={isPending}
-                  className="ml-auto rounded p-0.5 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                  className="ml-auto rounded p-0.5 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden />
+                  <XIcon className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
             </li>

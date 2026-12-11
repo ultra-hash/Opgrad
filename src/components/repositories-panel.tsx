@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Unlink } from "lucide-react";
+import { LinkBreakIcon } from "@phosphor-icons/react/ssr";
 
 const repoFormSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -176,7 +176,7 @@ export function RepositoriesPanel({
         <button
           type="button"
           onClick={() => setShowForm(true)}
-          className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
         >
           + New Repository
         </button>
@@ -205,7 +205,7 @@ export function RepositoriesPanel({
                 {...register("name")}
               />
               {errors.name && (
-                <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+                <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
               )}
             </div>
             <div>
@@ -233,7 +233,7 @@ export function RepositoriesPanel({
               {...register("url")}
             />
             {errors.url && (
-              <p className="mt-1 text-xs text-red-600">{errors.url.message}</p>
+              <p className="mt-1 text-xs text-danger">{errors.url.message}</p>
             )}
           </div>
           <div>
@@ -248,7 +248,7 @@ export function RepositoriesPanel({
             />
           </div>
           {serverError && (
-            <p className="text-sm text-red-600" role="alert">
+            <p className="text-sm text-danger" role="alert">
               {serverError}
             </p>
           )}
@@ -256,14 +256,14 @@ export function RepositoriesPanel({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : "Add Repository"}
             </button>
             <button
               type="button"
               onClick={cancel}
-              className="rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               Cancel
             </button>
@@ -291,7 +291,7 @@ export function RepositoriesPanel({
             type="button"
             disabled={!linkTarget || busy}
             onClick={() => linkExisting(linkTarget)}
-            className="rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
+            className="rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
           >
             Link
           </button>
@@ -327,7 +327,7 @@ export function RepositoriesPanel({
                 </span>
                 {repo.homeProjectKey && repo.homeProjectKey !== projectKey && (
                   <span
-                    className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                    className="ml-2 rounded-full bg-info-soft px-2 py-0.5 text-[11px] font-medium text-info"
                     data-testid={`repository-shared-${repo.name}`}
                   >
                     Shared from {repo.homeProjectKey}
@@ -345,9 +345,9 @@ export function RepositoriesPanel({
                   title={`Unlink ${repo.name}`}
                   disabled={busy}
                   onClick={() => unlink(repo)}
-                  className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                  className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                 >
-                  <Unlink className="h-4 w-4" aria-hidden />
+                  <LinkBreakIcon className="h-4 w-4" aria-hidden />
                 </button>
               )}
             </li>

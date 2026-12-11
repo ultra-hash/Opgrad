@@ -46,7 +46,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4 rounded-xl border bg-card p-6 shadow-xl shadow-black/20"
+      className="space-y-4 rounded-xl border bg-card p-6"
       noValidate
     >
       <div>
@@ -54,20 +54,18 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
           htmlFor="name"
           className="mb-1.5 block text-sm font-medium text-foreground"
         >
-          Name <span className="text-red-500">*</span>
+          Name <span className="text-danger">*</span>
         </label>
         <input
           id="name"
           type="text"
           autoComplete="name"
-          placeholder="Ada Lovelace"
+          placeholder="Your name"
           className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
           {...register("name")}
         />
         {errors.name && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.name.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
         )}
       </div>
 
@@ -76,7 +74,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
           htmlFor="email"
           className="mb-1.5 block text-sm font-medium text-foreground"
         >
-          Email <span className="text-red-500">*</span>
+          Email <span className="text-danger">*</span>
         </label>
         <input
           id="email"
@@ -87,9 +85,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
           {...register("email")}
         />
         {errors.email && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.email.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.email.message}</p>
         )}
       </div>
 
@@ -98,7 +94,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
           htmlFor="password"
           className="mb-1.5 block text-sm font-medium text-foreground"
         >
-          Password <span className="text-red-500">*</span>
+          Password <span className="text-danger">*</span>
         </label>
         <input
           id="password"
@@ -109,16 +105,14 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
           {...register("password")}
         />
         {errors.password && (
-          <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-            {errors.password.message}
-          </p>
+          <p className="mt-1 text-xs text-danger">{errors.password.message}</p>
         )}
       </div>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+        className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
       >
         {isSubmitting ? "Creating account…" : "Create account"}
       </button>
