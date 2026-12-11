@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT } from "@/components/issue-badges";
+import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT, LIST_SCROLL, LIST_MIN_WIDTH } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
 import { ShowMoreControl } from "@/components/show-more";
 
@@ -46,7 +46,7 @@ export function IssueGroups({
         <section
           key={group.key}
           data-testid={`issue-group-${group.key}`}
-          className="overflow-x-auto rounded-xl border"
+          className="rounded-xl border"
         >
           <header className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2.5">
             <h3 className="text-sm font-semibold">{group.title}</h3>
@@ -64,7 +64,8 @@ export function IssueGroups({
               No issues in this group yet.
             </p>
           ) : (
-            <table className="w-full text-sm">
+            <div className={LIST_SCROLL}>
+              <table className={`w-full text-sm ${LIST_MIN_WIDTH}`}>
               <tbody className="divide-y">
                 {visibleIssues.map((issue) => (
                   <tr key={issue.id} className="hover:bg-muted/30">
@@ -87,13 +88,13 @@ export function IssueGroups({
                         {issue.title}
                       </Link>
                     </td>
-                    <td className={`hidden ${LIST_WIDTHS.priority} px-4 py-2.5 sm:table-cell`}>
+                    <td className={`${LIST_WIDTHS.priority} px-4 py-2.5`}>
                       <div className="flex items-center gap-1.5">
                         <PriorityDot priority={issue.priority} />
                         <span className="text-xs">{issue.priority}</span>
                       </div>
                     </td>
-                    <td className={`hidden ${LIST_WIDTHS.assignee} px-4 py-2.5 md:table-cell`}>
+                    <td className={`${LIST_WIDTHS.assignee} px-4 py-2.5`}>
                       <AssigneeChip name={issue.assigneeName} />
                     </td>
                     <td className={`${LIST_WIDTHS.status} px-4 py-2.5`}>
@@ -107,6 +108,7 @@ export function IssueGroups({
                 ))}
               </tbody>
             </table>
+            </div>
           )}
           {group.issues.length > limit && (
             <div className="border-t px-4 py-2">

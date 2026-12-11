@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
-import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT } from "@/components/issue-badges";
+import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT, LIST_SCROLL, LIST_MIN_WIDTH } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
 import { ShowMoreControl } from "@/components/show-more";
 
@@ -30,7 +30,7 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
   const hasChildren = node.children.length > 0;
 
   return (
-    <div data-testid={`tree-row-${node.displayId}`} data-depth={depth}>
+    <div data-testid={`tree-row-${node.displayId}`} data-depth={depth} className={LIST_MIN_WIDTH}>
       <div className="flex items-stretch">
         {/* Vertical guide lines, one per ancestor level */}
         {Array.from({ length: depth }).map((_, i) => (
@@ -66,11 +66,11 @@ function TreeRow({ node, depth, canEdit, collapsed, onToggle }: TreeRowProps) {
           <Link href={`/issue/${node.displayId}`} className="min-w-0 flex-1 truncate hover:text-primary">
             {node.title}
           </Link>
-          <span className={`hidden shrink-0 items-center gap-1.5 sm:flex ${LIST_WIDTHS.priority}`}>
+          <span className={`flex shrink-0 items-center gap-1.5 ${LIST_WIDTHS.priority}`}>
             <PriorityDot priority={node.priority} />
             <span className="truncate text-xs text-muted-foreground">{node.priority}</span>
           </span>
-          <span className={`hidden shrink-0 md:inline-flex ${LIST_WIDTHS.assignee}`}>
+          <span className={`inline-flex shrink-0 ${LIST_WIDTHS.assignee}`}>
             <AssigneeChip name={node.assigneeName} />
           </span>
           <StatusSelect
@@ -106,7 +106,7 @@ export function IssueTree({ nodes, canEdit }: IssueTreeProps) {
   const [limit, setLimit] = useState(LIST_LIMIT);
 
   return (
-    <div className="overflow-x-auto rounded-xl border divide-y" data-testid="issue-tree">
+    <div className={`${LIST_SCROLL} divide-y rounded-xl border`} data-testid="issue-tree">
       {nodes.slice(0, limit).map((node) => (
         <TreeRow
           key={node.id}

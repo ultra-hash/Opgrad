@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LIST_SCROLL } from "@/components/issue-badges";
 import type { ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -291,7 +292,7 @@ export function ReleasesPanel({
             : "Releases will appear here once they are created."}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={`space-y-2 ${LIST_SCROLL}`}>
           {releases.map((release) => (
             <li
               key={release.id}

@@ -5,6 +5,8 @@ import { useState } from "react";
 import {
   AssigneeChip,
   LIST_LIMIT,
+  LIST_MIN_WIDTH,
+  LIST_SCROLL,
   LIST_WIDTHS,
   StatusBadge,
   TypeIcon,
@@ -31,9 +33,9 @@ export function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?
   const visible = depth === 0 ? nodes.slice(0, limit) : nodes;
 
   return (
-    <ul className={depth === 0 ? "divide-y rounded-xl border" : undefined}>
+    <ul className={depth === 0 ? `${LIST_SCROLL} divide-y rounded-xl border` : undefined}>
       {visible.map((node) => (
-        <li key={node.id}>
+        <li key={node.id} className={LIST_MIN_WIDTH}>
           <div className="flex items-stretch">
             {/* Vertical guide lines, one per ancestor level */}
             {Array.from({ length: depth }).map((_, i) => (
@@ -51,7 +53,7 @@ export function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?
               <Link href={`/issue/${node.displayId}`} className="min-w-0 flex-1 truncate hover:text-primary">
                 {node.title}
               </Link>
-              <span className={`hidden shrink-0 md:inline-flex ${LIST_WIDTHS.assignee}`}>
+              <span className={`inline-flex shrink-0 ${LIST_WIDTHS.assignee}`}>
                 <AssigneeChip name={node.assigneeName} />
               </span>
               <StatusBadge status={node.status} />

@@ -13,10 +13,16 @@ import {
   AssigneeChip,
   LIST_WIDTHS,
   LIST_LIMIT,
+  LIST_SCROLL,
+  LIST_MIN_WIDTH,
 } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
 
 // ─── Home Page ───────────────────────────────────────────────────────────────
+
+/** Sticky table header cell: solid surface so rows scroll beneath it. */
+const TH =
+  "sticky top-0 z-10 bg-muted px-4 py-2.5 text-left font-medium text-muted-foreground";
 
 export default async function Home() {
   // Private projects are only visible to their members and site admins
@@ -180,7 +186,7 @@ export default async function Home() {
             )}
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${LIST_SCROLL}`}>
             {projects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
@@ -194,19 +200,19 @@ export default async function Home() {
         {recentIssues.length === 0 ? (
           <p className="text-sm text-muted-foreground">No issues created yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50">
+          <div className={`${LIST_SCROLL} rounded-xl border`}>
+            <table className={`w-full text-sm ${LIST_MIN_WIDTH}`}>
+              <thead>
                 <tr>
-                  <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.id}`}>ID</th>
-                  <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.type}`}>Type</th>
-                  <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Title</th>
-                  <th className={`hidden px-4 py-2.5 text-left font-medium text-muted-foreground sm:table-cell ${LIST_WIDTHS.id}`}>Project</th>
-                  <th className={`hidden px-4 py-2.5 text-left font-medium text-muted-foreground md:table-cell ${LIST_WIDTHS.priority}`}>Priority</th>
-                  <th className={`hidden px-4 py-2.5 text-left font-medium text-muted-foreground lg:table-cell ${LIST_WIDTHS.assignee}`}>Assignee</th>
-                  <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.status}`}>Status</th>
-                  <th className={`hidden px-4 py-2.5 text-left font-medium text-muted-foreground lg:table-cell ${LIST_WIDTHS.priority}`}>Updated</th>
-                  <th className="w-12 px-4 py-2.5" aria-label="Actions" />
+                  <th className={`${TH} ${LIST_WIDTHS.id}`}>ID</th>
+                  <th className={`${TH} ${LIST_WIDTHS.type}`}>Type</th>
+                  <th className={TH}>Title</th>
+                  <th className={`${TH} ${LIST_WIDTHS.id}`}>Project</th>
+                  <th className={`${TH} ${LIST_WIDTHS.priority}`}>Priority</th>
+                  <th className={`${TH} ${LIST_WIDTHS.assignee}`}>Assignee</th>
+                  <th className={`${TH} ${LIST_WIDTHS.status}`}>Status</th>
+                  <th className={`${TH} ${LIST_WIDTHS.priority}`}>Updated</th>
+                  <th className={`${TH} w-12`} aria-label="Actions" />
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -225,22 +231,22 @@ export default async function Home() {
                         {issue.title}
                       </Link>
                     </td>
-                    <td className={`hidden px-4 py-2.5 sm:table-cell text-muted-foreground ${LIST_WIDTHS.id}`}>
+                    <td className={`px-4 py-2.5 text-muted-foreground ${LIST_WIDTHS.id}`}>
                       {issue.project.key}
                     </td>
-                    <td className={`hidden px-4 py-2.5 md:table-cell ${LIST_WIDTHS.priority}`}>
+                    <td className={`px-4 py-2.5 ${LIST_WIDTHS.priority}`}>
                       <div className="flex items-center gap-1.5">
                         <PriorityDot priority={issue.priority} />
                         <span className="truncate text-xs">{issue.priority}</span>
                       </div>
                     </td>
-                    <td className={`hidden px-4 py-2.5 lg:table-cell ${LIST_WIDTHS.assignee}`}>
+                    <td className={`px-4 py-2.5 ${LIST_WIDTHS.assignee}`}>
                       <AssigneeChip name={issue.assignee?.name ?? null} />
                     </td>
                     <td className={`px-4 py-2.5 ${LIST_WIDTHS.status}`}>
                       <StatusBadge status={issue.status} />
                     </td>
-                    <td className={`hidden px-4 py-2.5 text-xs text-muted-foreground lg:table-cell ${LIST_WIDTHS.priority}`}>
+                    <td className={`px-4 py-2.5 text-xs text-muted-foreground ${LIST_WIDTHS.priority}`}>
                       {formatDate(issue.updatedAt)}
                     </td>
                     <td className="w-12 px-4 py-2.5 text-right">

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { DeleteButton } from "@/components/delete-button";
+import { LIST_SCROLL } from "@/components/issue-badges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -270,7 +271,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
       {sprints.length === 0 ? (
         <p className="text-sm text-muted-foreground">No sprints yet</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={`space-y-2 ${LIST_SCROLL}`}>
           {sprints.map((sprint) => (
             <li key={sprint.id} className="text-sm" data-testid={`sprint-${sprint.name}`}>
               <div className="flex items-center justify-between gap-2">

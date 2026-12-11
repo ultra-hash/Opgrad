@@ -5,6 +5,8 @@ import { useState } from "react";
 import {
   AssigneeChip,
   LIST_LIMIT,
+  LIST_MIN_WIDTH,
+  LIST_SCROLL,
   LIST_WIDTHS,
   PriorityDot,
   StatusBadge,
@@ -23,21 +25,24 @@ export interface ReleaseIssueRow {
 }
 
 /** Issue table on a release detail page, capped at LIST_LIMIT rows. */
+const TH =
+  "sticky top-0 z-10 bg-muted px-4 py-2.5 text-left font-medium text-muted-foreground";
+
 export function ReleaseIssuesTable({ issues }: { issues: ReleaseIssueRow[] }) {
   const [limit, setLimit] = useState(LIST_LIMIT);
   const visible = issues.slice(0, limit);
 
   return (
-    <div className="overflow-x-auto rounded-xl border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50">
+    <div className={`${LIST_SCROLL} rounded-xl border`}>
+      <table className={`w-full text-sm ${LIST_MIN_WIDTH}`}>
+        <thead>
           <tr>
-            <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.id}`}>ID</th>
-            <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.type}`}>Type</th>
-            <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Title</th>
-            <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.priority}`}>Priority</th>
-            <th className={`hidden px-4 py-2.5 text-left font-medium text-muted-foreground md:table-cell ${LIST_WIDTHS.assignee}`}>Assignee</th>
-            <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.status}`}>Status</th>
+            <th className={`${TH} ${LIST_WIDTHS.id}`}>ID</th>
+            <th className={`${TH} ${LIST_WIDTHS.type}`}>Type</th>
+            <th className={TH}>Title</th>
+            <th className={`${TH} ${LIST_WIDTHS.priority}`}>Priority</th>
+            <th className={`${TH} ${LIST_WIDTHS.assignee}`}>Assignee</th>
+            <th className={`${TH} ${LIST_WIDTHS.status}`}>Status</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -62,7 +67,7 @@ export function ReleaseIssuesTable({ issues }: { issues: ReleaseIssueRow[] }) {
                   <span className="truncate text-xs">{issue.priority}</span>
                 </div>
               </td>
-              <td className={`hidden px-4 py-2.5 md:table-cell ${LIST_WIDTHS.assignee}`}>
+              <td className={`px-4 py-2.5 ${LIST_WIDTHS.assignee}`}>
                 <AssigneeChip name={issue.assigneeName} />
               </td>
               <td className={`px-4 py-2.5 ${LIST_WIDTHS.status}`}>

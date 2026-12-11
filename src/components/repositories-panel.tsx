@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LIST_SCROLL } from "@/components/issue-badges";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -323,7 +324,7 @@ export function RepositoriesPanel({
             : "Repositories will appear here once they are added."}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul className={`space-y-2 ${LIST_SCROLL}`}>
           {repositories.map((repo) => (
             <li
               key={repo.id}

@@ -91,6 +91,19 @@ export const LIST_WIDTHS = {
 /** Default number of rows a task list renders before disclosing more. */
 export const LIST_LIMIT = 25;
 
+/**
+ * Bounded scroll box shared by every task list and card cluster: height is
+ * capped per breakpoint (mobile / tablet / desktop) and overflowing content
+ * scrolls inside the component instead of stretching the page.
+ */
+export const LIST_SCROLL = "max-h-[55vh] sm:max-h-[65vh] lg:max-h-[75vh] overflow-auto";
+
+/**
+ * Floor width for the fixed column tracks so narrow viewports scroll
+ * horizontally to reach every column instead of hiding some of them.
+ */
+export const LIST_MIN_WIDTH = "min-w-[56rem]";
+
 function initialsOf(name: string): string {
   return name
     .split(/\s+/)
