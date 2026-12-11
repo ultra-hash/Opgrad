@@ -172,17 +172,16 @@ test.describe("Groups", () => {
 
         // Add the extra user (assert in the member list, not the add-select)
         const memberItem = card.locator("li", { hasText: "Group UI Person" });
-        await card
-          .getByLabel("Add member to Opgrad Demo Team")
-          .selectOption({ label: "Group UI Person" });
+        await card.getByLabel("Add member to Opgrad Demo Team").click();
+        await page.getByRole("option", { name: "Group UI Person" }).click();
         await card.getByRole("button", { name: "Add" }).click();
         await expect(memberItem).toBeVisible();
 
         // Remove them again
-        page.on("dialog", (dialog) => dialog.accept());
         await card
           .getByRole("button", { name: "Remove Group UI Person from Opgrad Demo Team" })
           .click();
+        await page.getByTestId("confirm-dialog-action").click();
         await expect(memberItem).toHaveCount(0);
       } finally {
         await deleteUserByEmail(email);

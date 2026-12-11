@@ -184,22 +184,21 @@ test.describe("Releases", () => {
     );
 
     await page.goto(`/issue/${issue.displayId}`);
-    const select = page.getByLabel(`Release for ${issue.displayId}`);
-    await expect(select).toBeVisible();
+    const trigger = page.getByLabel(`Release for ${issue.displayId}`);
+    await expect(trigger).toBeVisible();
 
     // Pick v1.1 (planned) from the dropdown; v1.0 is shipped and disabled
-    const v11Option = select.locator("option", { hasText: "v1.1" });
-    await select.selectOption({ label: "v1.1" });
-    expect(v11Option).toBeTruthy();
+    await trigger.click();
+    await page.getByRole("option", { name: /v1\.1/ }).click();
 
     await page.getByTestId("activity-toggle").click();
     await expect(page.getByTestId("activity-entry").filter({ hasText: "v1.1" }).first()).toBeVisible();
 
     // Value persists after reload
     await page.reload();
-    await expect(page.getByLabel(`Release for ${issue.displayId}`)).toHaveValue(
-      /./
-    );
+    await expect(
+      page.getByLabel(`Release for ${issue.displayId}`)
+    ).toContainText("v1.1");
 
     // Cleanup (must use page.request — it holds the session cookies)
     await page.request.delete(`/api/issues/${issue.displayId}`);
@@ -219,12 +218,14 @@ test.describe("Releases", () => {
   });
 
   test("new issue form offers pre-created releases but not shipped ones", async ({ page }) => {
+    await login(page.request);
     await page.goto("/project/DEMO/new-issue");
-    const select = page.getByLabel("Release");
-    await expect(select.locator("option", { hasText: "No release" })).toBeTruthy();
-    await expect(select.locator("option", { hasText: "v1.1" })).toBeTruthy();
+    await page.locator("#releaseId").click();
+    await expect(page.getByRole("option", { name: "No release" })).toBeTruthy();
+    await expect(page.getByRole("option", { name: /v1\.1/ })).toBeTruthy();
     // v1.0 is RELEASED, so it must not be offered for tagging
-    await expect(select.locator("option", { hasText: "v1.0" })).toHaveCount(0);
+    await expect(page.getByRole("option", { name: /v1\.0/ })).toHaveCount(0);
+    await page.keyboard.press("Escape");
   });
 
   test("anonymous visitors see the release but cannot tag", async ({ page }) => {

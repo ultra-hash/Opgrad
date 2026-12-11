@@ -112,8 +112,6 @@ test.describe("Comments UI", () => {
   test("should add a comment and reply to it on the issue page", async ({
     page,
   }) => {
-    page.on("dialog", (d) => d.accept());
-
     const marker = `E2E comment ${Date.now()}`;
     await uiLogin(page);
     await page.goto("/issue/DEMO-1");
@@ -132,7 +130,8 @@ test.describe("Comments UI", () => {
     await expect(page.getByText(replyMarker)).toBeVisible();
 
     // Cleanup: delete the comment (cascades the reply)
-    await commentBlock.getByRole("button", { name: "Delete" }).click();
+    await commentBlock.getByRole("button", { name: "Delete" }).first().click();
+    await page.getByTestId("confirm-dialog-action").click();
     await expect(page.getByText(marker)).toHaveCount(0);
     await expect(page.getByText(replyMarker)).toHaveCount(0);
   });

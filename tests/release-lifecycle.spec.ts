@@ -247,9 +247,9 @@ test.describe("Release Lifecycle", () => {
     await page.getByRole("button", { name: `Start ${name}` }).click();
     await expect(row.getByTestId(`release-status-${name}`)).toHaveText("In progress");
 
-    // Cut release (confirm dialog) → Released
-    page.once("dialog", (dialog) => dialog.accept());
+    // Cut release (confirmation dialog) → Released
     await page.getByRole("button", { name: `Cut release ${name}` }).click();
+    await page.getByTestId("confirm-dialog-action").click();
     await expect(row.getByTestId(`release-status-${name}`)).toHaveText("Released");
 
     // No delete/edit buttons for a released row

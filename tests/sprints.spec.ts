@@ -2,14 +2,8 @@ import {
   test,
   expect,
   type APIRequestContext,
-  type Page,
 } from "@playwright/test";
 import { apiLogin, uiLogin } from "./helpers";
-
-/** Auto-accept every confirm() dialog. */
-function acceptDialogs(page: Page) {
-  page.on("dialog", (dialog) => dialog.accept());
-}
 
 async function getDemoProjectId(request: APIRequestContext): Promise<string> {
   const projects = await (await request.get("/api/projects")).json();
@@ -161,14 +155,15 @@ test.describe("Sprint CRUD", () => {
       await page.getByRole("button", { name: `Edit ${name}` }).click();
       const renamed = `${name} v2`;
       await form.getByLabel("Name").fill(renamed);
-      await form.getByLabel("Status", { exact: true }).selectOption("ACTIVE");
+      await form.getByLabel("Status", { exact: true }).click();
+      await page.getByRole("option", { name: "active" }).click();
       await form.getByRole("button", { name: "Save Changes" }).click();
       await expect(page.getByText(renamed)).toBeVisible();
       await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 
       // Delete
-      acceptDialogs(page);
       await page.getByRole("button", { name: `Delete ${renamed}` }).click();
+      await page.getByTestId("confirm-dialog-action").click();
       await expect(page.getByText(renamed)).toHaveCount(0);
     });
 

@@ -1,14 +1,8 @@
-import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
 import { apiLogin, uiLogin } from "./helpers";
-
-/** Auto-accept every confirm() dialog. */
-function acceptDialogs(page: Page) {
-  page.on("dialog", (dialog) => dialog.accept());
-}
 
 test.describe("Delete Issue", () => {
   test("should delete an issue from its detail page", async ({ page, request }) => {
-    acceptDialogs(page);
     await apiLogin(request);
     await uiLogin(page);
 
@@ -32,6 +26,7 @@ test.describe("Delete Issue", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: /Delete Issue/i }).click();
+    await page.getByTestId("confirm-dialog-action").click();
 
     // Should redirect back to the project page
     await expect(page).toHaveURL(`/project/${demo.key}`);
@@ -46,7 +41,6 @@ test.describe("Delete Issue", () => {
     page,
     request,
   }) => {
-    page.on("dialog", (dialog) => dialog.dismiss());
     await apiLogin(request);
 
     const projects = await (await request.get("/api/projects")).json();
@@ -60,6 +54,10 @@ test.describe("Delete Issue", () => {
 
     await page.goto(`/issue/${created.displayId}`);
     await page.getByRole("button", { name: /Delete Issue/i }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
 
     // Still on the issue page, issue untouched
     await expect(page).toHaveURL(`/issue/${created.displayId}`);
@@ -83,7 +81,6 @@ test.describe("Delete Project", () => {
   }
 
   test("should delete a project from the project page", async ({ page, request }) => {
-    acceptDialogs(page);
     await apiLogin(request);
     await uiLogin(page);
     const name = `Delete Me ${Date.now()}`;
@@ -91,6 +88,7 @@ test.describe("Delete Project", () => {
 
     await page.goto(`/project/${project.key}`);
     await page.getByRole("button", { name: /Delete Project/i }).click();
+    await page.getByTestId("confirm-dialog-action").click();
 
     // Redirected to dashboard, project gone
     await expect(page).toHaveURL("/dashboard");
@@ -101,7 +99,6 @@ test.describe("Delete Project", () => {
   });
 
   test("should delete a project from the home page card", async ({ page, request }) => {
-    acceptDialogs(page);
     await apiLogin(request);
     await uiLogin(page);
     const name = `Card Delete ${Date.now()}`;
@@ -110,8 +107,13 @@ test.describe("Delete Project", () => {
     await page.goto("/dashboard");
     const card = page.locator("div.group", { has: page.getByRole("heading", { name }) });
     await card.getByRole("button", { name: `Delete ${name}` }).click();
+    await page.getByTestId("confirm-dialog-action").click();
 
-    await expect(page.getByRole("heading", { name })).toHaveCount(0);
+    // Wait for the dialog to close (it only closes once the DELETE resolves),
+    // then for the card to leave the DOM. Role-based queries are unreliable
+    // while the open dialog aria-hides the page background.
+    await expect(page.getByRole("alertdialog")).toBeHidden();
+    await expect(card).toHaveCount(0);
 
     const projects = await (await request.get("/api/projects")).json();
     expect(projects.find((p: { key: string }) => p.key === project.key)).toBeUndefined();

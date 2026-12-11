@@ -40,8 +40,10 @@ test.describe("New Issue Page", () => {
   test("should create an issue and navigate to its detail page", async ({ page }) => {
     const title = `E2E Issue ${Date.now()}`;
     await page.getByLabel(/Title/i).fill(title);
-    await page.getByLabel(/Type/i).selectOption("BUG");
-    await page.getByLabel(/Priority/i).selectOption("HIGH");
+    await page.locator("#type").click();
+    await page.getByRole("option", { name: "Bug" }).click();
+    await page.locator("#priority").click();
+    await page.getByRole("option", { name: "HIGH" }).click();
     await page
       .getByLabel(/Labels/i)
       .fill("e2e, automated");

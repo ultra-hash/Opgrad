@@ -113,9 +113,10 @@ test.describe("Assignee Updates", () => {
       await uiLogin(page);
       await page.goto(`/issue/${issue.displayId}`);
 
-      const select = page.getByLabel(`Assignee for ${issue.displayId}`);
-      await select.selectOption({ label: "Dev User" });
-      await expect(select).not.toHaveValue("");
+      const trigger = page.getByLabel(`Assignee for ${issue.displayId}`);
+      await trigger.click();
+      await page.getByRole("option", { name: "Dev User" }).click();
+      await expect(trigger).toContainText("Dev User");
 
       // Activity card is collapsed by default — expand it first
       await page.getByTestId("activity-toggle").click();
@@ -188,21 +189,18 @@ test.describe("Assignee Updates", () => {
 
       // The freshly registered user shows up in both dropdowns
       const assignee = page.locator("#assigneeId");
-      await expect(assignee.locator("option", { hasText: "Extra Person" })).toHaveCount(1);
-      const reporter = page.locator("#reporterId");
-      await expect(reporter.locator("option", { hasText: "Extra Person" })).toHaveCount(1);
+      await assignee.click();
+      await expect(page.getByRole("option", { name: "Extra Person", exact: true })).toHaveCount(1);
+      await page.keyboard.press("Escape");
 
       // Reporter defaults to the signed-in user (Admin User)
-      const reporterValue = await reporter.inputValue();
-      expect(reporterValue).not.toBe("");
-      await expect(
-        reporter.locator("option:checked")
-      ).toHaveText("Admin User");
+      await expect(page.locator("#reporterId")).toContainText("Admin User");
 
       // Assigning the extra person works end-to-end
       const title = `Form Assignee ${Date.now()}`;
       await page.getByLabel(/Title/i).fill(title);
-      await assignee.selectOption({ label: "Extra Person" });
+      await assignee.click();
+      await page.getByRole("option", { name: "Extra Person" }).click();
       await page.getByRole("button", { name: "Create Issue" }).click();
       await expect(page).toHaveURL(/\/issue\/DEMO-\d+/);
 

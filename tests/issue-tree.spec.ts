@@ -159,9 +159,10 @@ test.describe("Issue Tree", () => {
 
       const title = `Tree Child ${stamp}`;
       await page.getByLabel(/Title/i).fill(title);
+      await page.locator("#parentIssueId").click();
       await page
-        .getByLabel("Parent Issue")
-        .selectOption({ label: `${parent.displayId} — Tree Parent ${stamp}` });
+        .getByRole("option", { name: `${parent.displayId} — Tree Parent ${stamp}` })
+        .click();
       await page.getByRole("button", { name: "Create Issue" }).click();
       await expect(page).toHaveURL(/\/issue\/DEMO-\d+/);
 

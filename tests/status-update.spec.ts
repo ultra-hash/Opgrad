@@ -94,9 +94,10 @@ test.describe("Status Updates", () => {
       await uiLogin(page);
       await page.goto(`/issue/${issue.displayId}`);
 
-      const select = page.getByLabel(`Status for ${issue.displayId}`);
-      await select.selectOption("DONE");
-      await expect(select).toHaveValue("DONE");
+      const trigger = page.getByLabel(`Status for ${issue.displayId}`);
+      await trigger.click();
+      await page.getByRole("option", { name: "DONE" }).click();
+      await expect(trigger).toContainText("DONE");
 
       // Activity feed (collapsed by default) should show the status change
       await expect(page.getByTestId("activity-toggle")).toContainText("(1)");
@@ -122,9 +123,10 @@ test.describe("Status Updates", () => {
       await uiLogin(page);
       await page.goto("/project/DEMO");
 
-      const select = page.getByLabel(`Status for ${issue.displayId}`);
-      await select.selectOption("IN_REVIEW");
-      await expect(select).toHaveValue("IN_REVIEW");
+      const trigger = page.getByLabel(`Status for ${issue.displayId}`);
+      await trigger.click();
+      await page.getByRole("option", { name: "IN REVIEW" }).click();
+      await expect(trigger).toContainText("IN REVIEW");
     } finally {
       await request.delete(`/api/issues/${issue.displayId}`);
     }

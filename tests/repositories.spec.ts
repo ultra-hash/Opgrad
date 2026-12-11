@@ -315,7 +315,8 @@ test.describe("Repositories", () => {
     const form = page.getByTestId("repository-form");
     await form.getByLabel("Name", { exact: true }).fill(name);
     await form.getByLabel("URL", { exact: true }).fill("https://github.com/opgrad/test-repo");
-    await form.getByLabel("Provider", { exact: true }).selectOption("FORGEJO");
+    await form.getByLabel("Provider", { exact: true }).click();
+    await page.getByRole("option", { name: "Forgejo" }).click();
     await page.getByRole("button", { name: "Add Repository" }).click();
 
     await expect(page.getByTestId(`repository-${name}`)).toBeVisible();
@@ -367,9 +368,10 @@ test.describe("Repositories", () => {
     // Signed in: DEMO-3 is seeded with opgrad-ui-kit; switch it to opgrad-web
     await apiLogin(page.request);
     await page.goto("/issue/DEMO-3");
-    const select = page.getByLabel("Repository for DEMO-3");
-    await expect(select).toBeVisible();
-    await select.selectOption({ label: "opgrad-web · GitHub" });
+    const trigger = page.getByLabel("Repository for DEMO-3");
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    await page.getByRole("option", { name: "opgrad-web · GitHub" }).click();
     await page.getByTestId("activity-toggle").click();
     await expect(
       page
@@ -379,7 +381,8 @@ test.describe("Repositories", () => {
     ).toBeVisible();
 
     // Restore the seed value
-    await select.selectOption({ label: "opgrad-ui-kit · Forgejo" });
+    await trigger.click();
+    await page.getByRole("option", { name: "opgrad-ui-kit · Forgejo" }).click();
 
     // Anonymous: plain link, no control
     await page.goto("/");
