@@ -13,6 +13,7 @@ import { StatusSelect } from "@/components/status-select";
 import { AssigneeSelect } from "@/components/assignee-select";
 import { SprintsPanel } from "@/components/sprints-panel";
 import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
+import { IssueGroups, type IssueGroup } from "@/components/issue-groups";
 import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
@@ -45,6 +46,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         orderBy: { createdAt: "desc" },
         include: { _count: { select: { issues: true } } },
       },
+      releases: {
+        orderBy: [{ releasedAt: { sort: "desc", nulls: "last" } }, { name: "asc" }],
+      },
       _count: { select: { issues: true } },
     },
   });
@@ -63,6 +67,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     where: { projectId: project.id },
     include: {
       assignee: { select: { name: true, avatarUrl: true } },
+      sprints: {
+        select: { sprintId: true, sprint: { select: { id: true, name: true } } },
+      },
       _count: { select: { subtasks: true, comments: true } },
     },
     orderBy: { displayId: "asc" },
@@ -111,6 +118,53 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       count: issues.filter((i) => i.status === status).length,
     }))
     .filter((s) => s.count > 0);
+
+  // Grouped views: by release and by sprint
+  const toGroupedIssue = (i: (typeof issues)[number]): IssueGroup["issues"][number] => ({
+    id: i.id,
+    displayId: i.displayId,
+    type: i.type,
+    title: i.title,
+    status: i.status,
+    priority: i.priority,
+    assigneeName: i.assignee?.name ?? null,
+  });
+
+  const releaseGroups: IssueGroup[] = project.releases.map((release) => ({
+    key: release.name,
+    title: release.name,
+    subtitle: release.releasedAt
+      ? `Released ${formatDate(release.releasedAt)}`
+      : "Upcoming",
+    issues: issues.filter((i) => i.releaseId === release.id).map(toGroupedIssue),
+  }));
+  const untaggedIssues = issues.filter((i) => !i.releaseId);
+  if (untaggedIssues.length > 0) {
+    releaseGroups.push({
+      key: "no-release",
+      title: "No release",
+      issues: untaggedIssues.map(toGroupedIssue),
+    });
+  }
+
+  const sprintGroups: IssueGroup[] = [...project.sprints]
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    .map((sprint) => ({
+      key: sprint.id,
+      title: sprint.name,
+      subtitle: sprint.status,
+      issues: issues
+        .filter((i) => i.sprints.some((si) => si.sprintId === sprint.id))
+        .map(toGroupedIssue),
+    }));
+  const unassignedIssues = issues.filter((i) => i.sprints.length === 0);
+  if (unassignedIssues.length > 0) {
+    sprintGroups.push({
+      key: "not-in-a-sprint",
+      title: "Not in a sprint",
+      issues: unassignedIssues.map(toGroupedIssue),
+    });
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -181,28 +235,29 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <h2 className="text-xl font-semibold">Issues</h2>
-              {/* List / Tree view switch */}
+              {/* View switch */}
               <div className="flex rounded-md border" role="group" aria-label="Issue view">
-                <Link
-                  href={`/project/${project.key}`}
-                  className={`px-2.5 py-1 text-xs font-medium ${
-                    view === "tree"
-                      ? "text-muted-foreground hover:text-foreground"
-                      : "bg-muted text-foreground"
-                  } rounded-l-md`}
-                >
-                  List
-                </Link>
-                <Link
-                  href={`/project/${project.key}?view=tree`}
-                  className={`px-2.5 py-1 text-xs font-medium ${
-                    view === "tree"
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  } rounded-r-md border-l`}
-                >
-                  Tree
-                </Link>
+                {(
+                  [
+                    { label: "List", view: undefined, href: `/project/${project.key}`, first: true, last: false },
+                    { label: "Tree", view: "tree", href: `/project/${project.key}?view=tree`, first: false, last: false },
+                    { label: "Release", view: "release", href: `/project/${project.key}?view=release`, first: false, last: false },
+                    { label: "Sprints", view: "sprints", href: `/project/${project.key}?view=sprints`, first: false, last: true },
+                  ] as { label: string; view?: string; href: string; first: boolean; last: boolean }[]
+                ).map((tab) => (
+                  <Link
+                    key={tab.label}
+                    href={tab.href}
+                    aria-current={view === tab.view ? "page" : undefined}
+                    className={`px-2.5 py-1 text-xs font-medium ${
+                      view === tab.view
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    } ${tab.first ? "rounded-l-md" : "border-l"} ${tab.last ? "rounded-r-md" : ""}`}
+                  >
+                    {tab.label}
+                  </Link>
+                ))}
               </div>
             </div>
             <Link
@@ -225,6 +280,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             </div>
           ) : view === "tree" ? (
             <IssueTree nodes={treeRoots} canEdit={!!currentUser} />
+          ) : view === "release" ? (
+            <IssueGroups groups={releaseGroups} canEdit={!!currentUser} />
+          ) : view === "sprints" ? (
+            <IssueGroups groups={sprintGroups} canEdit={!!currentUser} />
           ) : (
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">
