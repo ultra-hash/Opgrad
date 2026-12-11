@@ -1,7 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Folder, Trash2 } from "lucide-react";
+import { Folder, Lock, Trash2 } from "lucide-react";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { visibleProjectFilter } from "@/lib/projects";
 import { formatDate } from "@/lib/utils";
 import {
   StatusBadge,
@@ -13,7 +15,12 @@ import { DeleteButton } from "@/components/delete-button";
 // ─── Home Page ───────────────────────────────────────────────────────────────
 
 export default async function Home() {
+  // Private projects are only visible to their members and site admins
+  const user = await getCurrentUser();
+  const visible = visibleProjectFilter(user);
+
   const projects = await prisma.project.findMany({
+    where: visible,
     include: {
       lead: { select: { name: true, avatarUrl: true } },
       members: { select: { userId: true } },
@@ -24,6 +31,7 @@ export default async function Home() {
   });
 
   const recentIssues = await prisma.issue.findMany({
+    where: { project: visible },
     include: {
       project: { select: { key: true, name: true } },
       assignee: { select: { name: true, avatarUrl: true } },
@@ -58,6 +66,16 @@ export default async function Home() {
               </h3>
               <span className="text-xs font-mono text-muted-foreground">
                 {project.key}
+                {!project.isPublic && (
+                  <span
+                    className="ml-1.5 inline-flex items-center gap-0.5 font-sans"
+                    title="Private project"
+                    data-testid="private-badge"
+                  >
+                    <Lock className="h-3 w-3" aria-hidden />
+                    Private
+                  </span>
+                )}
               </span>
             </div>
           </div>

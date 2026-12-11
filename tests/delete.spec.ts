@@ -147,6 +147,9 @@ test.describe("Delete Project", () => {
 
   test("home card link still navigates to the project", async ({ page, request }) => {
     await apiLogin(request);
+    // The throwaway project is private, so the home page must be browsed
+    // by its creator rather than anonymously
+    await uiLogin(page);
     const name = `Nav Check ${Date.now()}`;
     const project = await createTestProject(request, name);
 

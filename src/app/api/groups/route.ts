@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { visibleProjectFilter } from "@/lib/projects";
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const projectId = searchParams.get("projectId");
 
+    // Groups of private projects are only listed for members and admins
+    const user = await getCurrentUser();
     const groups = await prisma.group.findMany({
-      where: projectId ? { projectId } : undefined,
+      where: {
+        ...(projectId ? { projectId } : {}),
+        project: visibleProjectFilter(user),
+      },
       include: {
         members: {
           include: { user: { select: { id: true, name: true } } },

@@ -168,6 +168,10 @@ model Project {
   leadId      String?
   status      IssueStatus  @default(TO_DO)
 
+  // Privacy: projects are private by default; only members of the
+  // project's default group (and site admins) can see private projects
+  isPublic    Boolean  @default(false)
+
   // Relations
   lead       User?           @relation("ProjectLead", fields: [leadId], references: [id], onDelete: SetNull)
   members    ProjectMember[]

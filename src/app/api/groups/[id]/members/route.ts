@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 
 const addMemberSchema = z.object({
   userId: z.uuid(),
@@ -24,10 +25,16 @@ export async function POST(
 
     const group = await prisma.group.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, projectId: true },
     });
     if (!group) {
       return NextResponse.json({ error: "Group not found" }, { status: 404 });
+    }
+    if (!(await canViewProject(user, group.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
 
     const target = await prisma.user.findUnique({

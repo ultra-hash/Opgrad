@@ -2,14 +2,20 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createCommentSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { visibleProjectFilter, canViewProject } from "@/lib/projects";
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const issueId = searchParams.get("issueId");
 
+    // Comments on issues of private projects are hidden from non-members
+    const user = await getCurrentUser();
     const comments = await prisma.comment.findMany({
-      where: issueId ? { issueId } : undefined,
+      where: {
+        ...(issueId ? { issueId } : {}),
+        issue: { project: visibleProjectFilter(user) },
+      },
       include: { user: { select: { id: true, name: true, avatarUrl: true } } },
       orderBy: { createdAt: "asc" },
     });
@@ -36,10 +42,18 @@ export async function POST(req: Request) {
     // Issue must exist
     const issue = await prisma.issue.findUnique({
       where: { id: issueId },
-      select: { id: true },
+      select: { id: true, projectId: true },
     });
     if (!issue) {
       return NextResponse.json({ error: "Issue not found" }, { status: 404 });
+    }
+
+    // Private projects only accept comments from their members (and admins)
+    if (!(await canViewProject(user, issue.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
 
     // Reply parent must exist and belong to the same issue

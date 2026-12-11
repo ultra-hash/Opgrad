@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 
 // Metadata edits only — lifecycle changes go through PUT /api/releases/[id]/status
 const updateSchema = z.object({
@@ -20,6 +21,11 @@ export async function GET(
       include: { _count: { select: { issues: true } } },
     });
     if (!release) {
+      return NextResponse.json({ error: "Release not found" }, { status: 404 });
+    }
+    // Releases of private projects are hidden from non-members
+    const user = await getCurrentUser();
+    if (!(await canViewProject(user, release.projectId))) {
       return NextResponse.json({ error: "Release not found" }, { status: 404 });
     }
     return NextResponse.json(release);
@@ -45,10 +51,16 @@ export async function PUT(
 
     const existing = await prisma.release.findUnique({
       where: { id },
-      select: { status: true },
+      select: { status: true, projectId: true },
     });
     if (!existing) {
       return NextResponse.json({ error: "Release not found" }, { status: 404 });
+    }
+    if (!(await canViewProject(user, existing.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
     // Released and closed releases are frozen for compliance
     if (existing.status === "RELEASED" || existing.status === "CLOSED") {
@@ -100,10 +112,16 @@ export async function DELETE(
 
     const existing = await prisma.release.findUnique({
       where: { id },
-      select: { status: true },
+      select: { status: true, projectId: true },
     });
     if (!existing) {
       return NextResponse.json({ error: "Release not found" }, { status: 404 });
+    }
+    if (!(await canViewProject(user, existing.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
     // Only planned releases may be deleted; anything shipped must be kept
     // for traceability (archive it with CLOSED instead)

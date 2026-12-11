@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 import { ProjectSettingsForm } from "@/components/project-settings-form";
 import { GroupsPanel } from "@/components/groups-panel";
 import { RepositoriesPanel } from "@/components/repositories-panel";
@@ -38,6 +39,11 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
   });
 
   if (!project) {
+    notFound();
+  }
+
+  // Private projects are only visible to their members and site admins
+  if (!(await canViewProject(currentUser, project.id))) {
     notFound();
   }
 
@@ -100,6 +106,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
             projectName={project.name}
             description={project.description}
             icon={project.icon}
+            isPublic={project.isPublic}
             canEdit={!!currentUser}
           />
         </section>

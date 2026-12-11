@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { updateSprintSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 
 export async function PUT(
   req: Request,
@@ -20,10 +21,16 @@ export async function PUT(
 
     const current = await prisma.sprint.findUnique({
       where: { id },
-      select: { startDate: true, endDate: true },
+      select: { startDate: true, endDate: true, projectId: true },
     });
     if (!current) {
       return NextResponse.json({ error: "Sprint not found" }, { status: 404 });
+    }
+    if (!(await canViewProject(user, current.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
 
     const data = parsed.data;
@@ -82,6 +89,19 @@ export async function DELETE(
     if (!user) return unauthorizedResponse();
 
     const { id } = await params;
+    const sprint = await prisma.sprint.findUnique({
+      where: { id },
+      select: { projectId: true },
+    });
+    if (!sprint) {
+      return NextResponse.json({ error: "Sprint not found" }, { status: 404 });
+    }
+    if (!(await canViewProject(user, sprint.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
+    }
     await prisma.sprint.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (err) {

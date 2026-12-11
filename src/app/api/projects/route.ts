@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { visibleProjectFilter } from "@/lib/projects";
 
 const createSchema = z.object({
   key: z.string().min(2).max(10).transform((s) => s.toUpperCase()),
@@ -13,7 +14,10 @@ const createSchema = z.object({
 
 export async function GET() {
   try {
+    // Private projects are only listed for their members and site admins
+    const user = await getCurrentUser();
     const projects = await prisma.project.findMany({
+      where: visibleProjectFilter(user),
       include: {
         lead: { select: { name: true } },
         _count: { select: { issues: true } },

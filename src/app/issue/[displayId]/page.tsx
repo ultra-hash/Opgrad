@@ -18,6 +18,7 @@ import { RepositorySelect } from "@/components/repository-select";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
 import { ActivityFeed } from "@/components/activity-feed";
 import { getCurrentUser } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 
 interface SubtaskNode {
   id: string;
@@ -120,6 +121,12 @@ export default async function IssuePage({ params }: PageProps) {
   });
 
   if (!issue) {
+    notFound();
+  }
+
+  // Issues of private projects are hidden from non-members
+  const viewer = await getCurrentUser();
+  if (!(await canViewProject(viewer, issue.projectId))) {
     notFound();
   }
 

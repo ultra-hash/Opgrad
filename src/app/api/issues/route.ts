@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createIssueSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { visibleProjectFilter, canViewProject } from "@/lib/projects";
 
 export async function GET(req: Request) {
   try {
@@ -11,7 +12,11 @@ export async function GET(req: Request) {
     const type = searchParams.get("type");
     const assigneeId = searchParams.get("assigneeId");
 
-    const where: Record<string, unknown> = {};
+    // Issues of private projects are only listed for members and admins
+    const user = await getCurrentUser();
+    const where: Record<string, unknown> = {
+      project: visibleProjectFilter(user),
+    };
     if (projectId) where.projectId = projectId;
     if (status) where.status = status;
     if (type) where.type = type;
@@ -53,6 +58,14 @@ export async function POST(req: Request) {
 
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    // Private projects only accept issues from their members (and admins)
+    if (!(await canViewProject(user, parsed.data.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
 
     // Generate display ID: highest existing issue number + 1

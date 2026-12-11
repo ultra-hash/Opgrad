@@ -54,7 +54,9 @@ async function main() {
   // ─── Project ─────────────────────────────────────────────────────────────
   const project = await prisma.project.upsert({
     where: { key: "DEMO" },
-    update: {},
+    // The demo project is public so visitors can browse it; new projects
+    // are private by default
+    update: { isPublic: true },
     create: {
       id: randomUUID(),
       key: "DEMO",
@@ -62,6 +64,7 @@ async function main() {
       description: "A demo project showcasing Opgrad features.",
       icon: "🚀",
       leadId: admin.id,
+      isPublic: true,
     },
   });
 

@@ -2,14 +2,20 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createSprintSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { visibleProjectFilter, canViewProject } from "@/lib/projects";
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const projectId = searchParams.get("projectId");
 
+    // Sprints of private projects are only listed for members and admins
+    const user = await getCurrentUser();
     const sprints = await prisma.sprint.findMany({
-      where: projectId ? { projectId } : undefined,
+      where: {
+        ...(projectId ? { projectId } : {}),
+        project: visibleProjectFilter(user),
+      },
       include: { _count: { select: { issues: true } } },
       orderBy: { createdAt: "desc" },
     });
@@ -37,6 +43,14 @@ export async function POST(req: Request) {
     });
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    // Private projects only accept sprints from their members (and admins)
+    if (!(await canViewProject(user, parsed.data.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
 
     const { startDate, endDate } = parsed.data;

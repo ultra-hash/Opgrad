@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Folder, Rocket, Settings, Trash2 } from "lucide-react";
+import { Folder, Globe, Lock, Rocket, Settings, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
 import { IssueGroups, type IssueGroup } from "@/components/issue-groups";
 import { statusLabel } from "@/lib/releases";
 import { getCurrentUser } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ key: string }>;
@@ -62,6 +63,11 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   });
 
   if (!project) {
+    notFound();
+  }
+
+  // Private projects are only visible to their members and site admins
+  if (!(await canViewProject(currentUser, project.id))) {
     notFound();
   }
 
@@ -197,8 +203,24 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               {project.name}
             </h1>
-            <span className="font-mono text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-mono text-sm text-muted-foreground">
               {project.key} · {project._count.issues} issues
+              <span
+                className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 font-sans text-xs"
+                data-testid="visibility-badge"
+                title={
+                  project.isPublic
+                    ? "Public project — visible to anyone"
+                    : "Private project — visible to members only"
+                }
+              >
+                {project.isPublic ? (
+                  <Globe className="h-3 w-3" aria-hidden />
+                ) : (
+                  <Lock className="h-3 w-3" aria-hidden />
+                )}
+                {project.isPublic ? "Public" : "Private"}
+              </span>
             </span>
           </div>
           <div className="ml-auto flex items-center gap-2">

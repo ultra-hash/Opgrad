@@ -5,6 +5,8 @@ import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge, TypeIcon, PriorityDot } from "@/components/issue-badges";
 import { statusLabel } from "@/lib/releases";
+import { getCurrentUser } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ key: string; id: string }>;
@@ -40,6 +42,12 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
   });
 
   if (!release || release.project.key !== key) {
+    notFound();
+  }
+
+  // Releases of private projects are hidden from non-members
+  const viewer = await getCurrentUser();
+  if (!(await canViewProject(viewer, release.projectId))) {
     notFound();
   }
 

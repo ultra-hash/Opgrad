@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 import { ReleasesPanel } from "@/components/releases-panel";
 
 interface PageProps {
@@ -36,6 +37,11 @@ export default async function ReleasesPage({ params }: PageProps) {
   });
 
   if (!project) {
+    notFound();
+  }
+
+  // Private projects are only visible to their members and site admins
+  if (!(await canViewProject(currentUser, project.id))) {
     notFound();
   }
 

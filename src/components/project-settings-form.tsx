@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Globe, Lock } from "lucide-react";
 import { z } from "zod";
 
 const settingsSchema = z.object({
@@ -14,12 +15,50 @@ const settingsSchema = z.object({
 
 type SettingsValues = z.infer<typeof settingsSchema>;
 
+function VisibilityOption({
+  testId,
+  icon,
+  title,
+  description,
+  selected,
+  onSelect,
+}: {
+  testId: string;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      data-testid={testId}
+      onClick={onSelect}
+      className={`flex cursor-pointer items-start gap-2 rounded-md border p-3 text-left text-sm transition-colors ${
+        selected
+          ? "border-primary bg-primary/5"
+          : "hover:bg-muted/50"
+      }`}
+    >
+      {icon}
+      <span>
+        <span className="font-medium">{title}</span>
+        <span className="block text-xs text-muted-foreground">{description}</span>
+      </span>
+    </button>
+  );
+}
+
 interface ProjectSettingsFormProps {
   projectId: string;
   projectKey: string;
   projectName: string;
   description: string | null;
   icon: string | null;
+  isPublic: boolean;
   canEdit: boolean;
 }
 
@@ -29,6 +68,7 @@ export function ProjectSettingsForm({
   projectName,
   description,
   icon,
+  isPublic,
   canEdit,
 }: ProjectSettingsFormProps) {
   const router = useRouter();
@@ -48,6 +88,9 @@ export function ProjectSettingsForm({
     },
   });
 
+  // Visibility is managed outside react-hook-form (not a text input)
+  const [visibility, setVisibility] = useState(isPublic);
+
   async function onSubmit(data: SettingsValues) {
     setServerError(null);
     setSaved(false);
@@ -59,6 +102,7 @@ export function ProjectSettingsForm({
           name: data.name,
           description: data.description || null,
           icon: data.icon || null,
+          isPublic: visibility,
         }),
       });
       if (!res.ok) {
@@ -89,6 +133,12 @@ export function ProjectSettingsForm({
         <div>
           <dt className="text-muted-foreground">Description</dt>
           <dd>{description || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Visibility</dt>
+          <dd className="font-medium">
+            {isPublic ? "Public — visible to anyone" : "Private — members and admins only"}
+          </dd>
         </div>
         <p className="text-xs text-muted-foreground">
           Sign in to edit project settings.
@@ -165,6 +215,30 @@ export function ProjectSettingsForm({
           changed after creation.
         </p>
       </div>
+
+      <fieldset data-testid="visibility-fieldset">
+        <legend className="mb-1.5 block text-sm font-medium text-foreground">
+          Visibility
+        </legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <VisibilityOption
+            testId="visibility-public"
+            icon={<Globe className="mt-0.5 h-4 w-4" aria-hidden />}
+            title="Public"
+            description="Visible to anyone, including visitors who are not signed in."
+            selected={visibility}
+            onSelect={() => setVisibility(true)}
+          />
+          <VisibilityOption
+            testId="visibility-private"
+            icon={<Lock className="mt-0.5 h-4 w-4" aria-hidden />}
+            title="Private"
+            description="Visible only to project members and site admins."
+            selected={!visibility}
+            onSelect={() => setVisibility(false)}
+          />
+        </div>
+      </fieldset>
 
       {serverError && (
         <p className="text-sm text-red-600" role="alert">

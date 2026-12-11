@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { visibleProjectFilter, canViewProject } from "@/lib/projects";
 
 const createSchema = z.object({
   projectId: z.uuid(),
@@ -14,8 +15,13 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const projectId = searchParams.get("projectId");
 
+    // Releases of private projects are only listed for members and admins
+    const user = await getCurrentUser();
     const releases = await prisma.release.findMany({
-      where: projectId ? { projectId } : undefined,
+      where: {
+        ...(projectId ? { projectId } : {}),
+        project: visibleProjectFilter(user),
+      },
       include: { _count: { select: { issues: true } } },
       orderBy: [{ releasedAt: { sort: "desc", nulls: "last" } }, { name: "asc" }],
     });
@@ -43,6 +49,14 @@ export async function POST(req: Request) {
     });
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    // Private projects only accept releases from their members (and admins)
+    if (!(await canViewProject(user, parsed.data.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
 
     try {

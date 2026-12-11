@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
+import { canViewProject } from "@/lib/projects";
 
 const updateSchema = z.object({
   title: z.string().max(500).optional(),
@@ -49,6 +50,12 @@ export async function GET(
       return NextResponse.json({ error: "Issue not found" }, { status: 404 });
     }
 
+    // Issues of private projects are hidden from non-members
+    const user = await getCurrentUser();
+    if (!(await canViewProject(user, issue.projectId))) {
+      return NextResponse.json({ error: "Issue not found" }, { status: 404 });
+    }
+
     return NextResponse.json(issue);
   } catch {
     return NextResponse.json({ error: "Failed to fetch issue" }, { status: 500 });
@@ -90,6 +97,14 @@ export async function PUT(
     });
     if (!current) {
       return NextResponse.json({ error: "Issue not found" }, { status: 404 });
+    }
+
+    // Only members of the issue's project (or site admins) may update it
+    if (!(await canViewProject(currentUser, current.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
     }
 
     // Narrowed copies for use inside the track() closure below
@@ -238,6 +253,19 @@ export async function DELETE(
     if (!currentUser) return unauthorizedResponse();
 
     const { id } = await params;
+    const issue = await prisma.issue.findUnique({
+      where: { displayId: id },
+      select: { projectId: true },
+    });
+    if (!issue) {
+      return NextResponse.json({ error: "Issue not found" }, { status: 404 });
+    }
+    if (!(await canViewProject(currentUser, issue.projectId))) {
+      return NextResponse.json(
+        { error: "You do not have access to this project" },
+        { status: 403 }
+      );
+    }
     await prisma.issue.delete({ where: { displayId: id } });
     return NextResponse.json({ success: true });
   } catch {
