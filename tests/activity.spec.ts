@@ -1,0 +1,52 @@
+import { test, expect, type APIRequestContext } from "@playwright/test";
+import "dotenv/config";
+import { apiLogin } from "./helpers";
+
+async function getDemoProjectId(request: APIRequestContext): Promise<string> {
+  const res = await request.get("/api/projects");
+  const projects = (await res.json()) as { id: string; key: string }[];
+  const demo = projects.find((p) => p.key === "DEMO");
+  if (!demo) throw new Error("DEMO project not found");
+  return demo.id;
+}
+
+test.describe("Issue activity pagination", () => {
+  test("shows 10 entries by default and reveals the rest via Show more", async ({
+    page,
+    request,
+  }) => {
+    await apiLogin(request);
+    const demoId = await getDemoProjectId(request);
+
+    // Create a throwaway issue and generate 12 history entries
+    const res = await request.post("/api/issues", {
+      data: { projectId: demoId, title: `Activity ${Date.now()}` },
+    });
+    expect(res.ok()).toBeTruthy();
+    const issue = (await res.json()) as { displayId: string };
+
+    for (let i = 0; i < 12; i++) {
+      const upd = await request.put(`/api/issues/${issue.displayId}`, {
+        data: { title: `Activity ${Date.now()}-${i}` },
+      });
+      expect(upd.ok()).toBeTruthy();
+    }
+
+    await page.goto(`/issue/${issue.displayId}`);
+
+    const entries = page.getByTestId("activity-entry");
+    await expect(entries).toHaveCount(10);
+
+    const showMore = page.getByTestId("activity-show-more");
+    await expect(showMore).toContainText("(2)");
+
+    // Reveal the rest — the button disappears once everything is shown
+    await showMore.click();
+    await expect(entries).toHaveCount(12);
+    await expect(page.getByTestId("activity-show-more")).toHaveCount(0);
+
+    // Cleanup
+    const del = await request.delete(`/api/issues/${issue.displayId}`);
+    expect(del.ok()).toBeTruthy();
+  });
+});

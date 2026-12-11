@@ -15,6 +15,7 @@ import { AssigneeSelect } from "@/components/assignee-select";
 import { ReleaseSelect } from "@/components/release-select";
 import { RepositorySelect } from "@/components/repository-select";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
+import { ActivityFeed } from "@/components/activity-feed";
 import { getCurrentUser } from "@/lib/auth";
 
 interface SubtaskNode {
@@ -85,18 +86,6 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-const FIELD_LABELS: Record<string, string> = {
-  status: "Status",
-  priority: "Priority",
-  title: "Title",
-  assignee: "Assignee",
-  release: "Release",
-  repository: "Repository",
-  storyPoints: "Story points",
-  dueDate: "Due date",
-  labels: "Labels",
-};
-
 export default async function IssuePage({ params }: PageProps) {
   const { displayId } = await params;
 
@@ -123,7 +112,7 @@ export default async function IssuePage({ params }: PageProps) {
       },
       history: {
         orderBy: { createdAt: "desc" },
-        take: 20,
+        take: 50,
         include: { user: { select: { name: true } } },
       },
     },
@@ -362,28 +351,16 @@ export default async function IssuePage({ params }: PageProps) {
           </div>
 
           {/* Activity */}
-          {issue.history.length > 0 && (
-            <div className="rounded-lg border bg-card p-4">
-              <h3 className="mb-2 text-sm font-semibold">Activity</h3>
-              <ul className="space-y-2.5">
-                {issue.history.map((entry) => (
-                  <li key={entry.id} className="text-xs" data-testid="activity-entry">
-                    <p>
-                      <span className="font-medium">
-                        {FIELD_LABELS[entry.field] ?? entry.field}
-                      </span>{" "}
-                      <span className="text-muted-foreground">
-                        {entry.oldValue ?? "—"} → {entry.newValue ?? "—"}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 text-muted-foreground">
-                      {entry.user?.name ?? "Someone"} · {formatDate(entry.createdAt)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <ActivityFeed
+            entries={issue.history.map((entry) => ({
+              id: entry.id,
+              field: entry.field,
+              oldValue: entry.oldValue,
+              newValue: entry.newValue,
+              userName: entry.user?.name ?? null,
+              createdAt: entry.createdAt.toISOString(),
+            }))}
+          />
 
           {/* Danger zone */}
           <div className="rounded-lg border border-red-200 p-4 dark:border-red-900/40">
