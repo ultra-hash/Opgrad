@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { loginSchema, type LoginInput } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function LoginForm({ nextPath }: { nextPath: string }) {
-  const router = useRouter();
-
   const {
     register,
     handleSubmit,
@@ -39,8 +36,9 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         return;
       }
 
-      router.push(nextPath);
-      router.refresh();
+      // Hard navigation: the server-rendered header (session state in the
+      // shared layout) must re-render after the auth cookie changes.
+      window.location.assign(nextPath);
     } catch {
       setError("password", { message: "Network error. Please try again." });
     }

@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { registerSchema, type RegisterInput } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function RegisterForm({ nextPath }: { nextPath: string }) {
-  const router = useRouter();
-
   const {
     register,
     handleSubmit,
@@ -39,8 +36,8 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
         return;
       }
 
-      router.push(nextPath);
-      router.refresh();
+      // Hard navigation so the server-rendered header re-reads the session.
+      window.location.assign(nextPath);
     } catch {
       setError("email", { message: "Network error. Please try again." });
     }

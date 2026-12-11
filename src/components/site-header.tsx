@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { RocketLaunchIcon } from "@phosphor-icons/react/ssr";
+import { RocketLaunchIcon, HouseSimpleIcon } from "@phosphor-icons/react/ssr";
 import { getCurrentUser } from "@/lib/auth";
 import { LogoutButton } from "@/components/logout-button";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-border bg-background">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
-          href="/"
+          href={user ? "/dashboard" : "/"}
           className="flex items-center gap-2 text-sm font-semibold text-foreground"
         >
           <RocketLaunchIcon className="h-4 w-4" weight="fill" aria-hidden />
@@ -21,6 +21,12 @@ export async function SiteHeader() {
         <nav className="flex items-center gap-2" aria-label="User menu">
           {user ? (
             <>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/dashboard">
+                  <HouseSimpleIcon className="h-4 w-4" aria-hidden />
+                  Dashboard
+                </Link>
+              </Button>
               <span className="flex items-center gap-2 text-sm">
                 <span
                   aria-hidden
