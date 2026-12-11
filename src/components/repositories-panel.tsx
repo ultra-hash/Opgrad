@@ -6,6 +6,27 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { LinkBreakIcon } from "@phosphor-icons/react/ssr";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const repoFormSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -46,6 +67,9 @@ const PROVIDER_LABELS: Record<RepoProvider, string> = {
 };
 type RepoProvider = "GITHUB" | "FORGEJO";
 
+/** Radix Select cannot use "" as an item value — sentinel for the placeholder */
+const LINK_PLACEHOLDER = "__link_placeholder__";
+
 interface RepositoriesPanelProps {
   projectId: string;
   projectKey: string;
@@ -67,17 +91,22 @@ export function RepositoriesPanel({
   const [showForm, setShowForm] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [linkTarget, setLinkTarget] = useState("");
+  const [linkTarget, setLinkTarget] = useState(LINK_PLACEHOLDER);
+  const [unlinkTarget, setUnlinkTarget] = useState<LinkedRepositoryData | null>(null);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<RepoFormValues>({
     resolver: zodResolver(repoFormSchema),
     defaultValues: { name: "", url: "", provider: "GITHUB", defaultBranch: "main" },
   });
+
+  const provider = watch("provider");
 
   function cancel() {
     setShowForm(false);
@@ -129,7 +158,7 @@ export function RepositoriesPanel({
         );
         return;
       }
-      setLinkTarget("");
+      setLinkTarget(LINK_PLACEHOLDER);
       router.refresh();
     } catch {
       setServerError("Network error. Please try again.");
@@ -139,13 +168,6 @@ export function RepositoriesPanel({
   }
 
   async function unlink(repo: LinkedRepositoryData) {
-    if (
-      !window.confirm(
-        `Unlink ${repo.name} from this project?\n\nIssues tagged with it will lose the repository tag. The repository itself is not deleted.`
-      )
-    ) {
-      return;
-    }
     setBusy(true);
     try {
       const res = await fetch(`/api/repositories/${repo.id}/links/${projectId}`, {
@@ -153,14 +175,15 @@ export function RepositoriesPanel({
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           typeof body?.error === "string" ? body.error : "Failed to unlink repository"
         );
         return;
       }
+      setUnlinkTarget(null);
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -173,13 +196,9 @@ export function RepositoriesPanel({
   return (
     <div className="space-y-4" data-testid="repositories-panel">
       {canManage && !showForm && (
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
-        >
+        <Button type="button" onClick={() => setShowForm(true)}>
           + New Repository
-        </button>
+        </Button>
       )}
 
       {canManage && showForm && (
@@ -195,13 +214,13 @@ export function RepositoriesPanel({
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="repo-name" className="mb-1 block text-xs font-medium text-muted-foreground">
+              <Label htmlFor="repo-name" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Name
-              </label>
-              <input
+              </Label>
+              <Input
                 id="repo-name"
                 placeholder="e.g. opgrad-web"
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+                aria-invalid={!!errors.name}
                 {...register("name")}
               />
               {errors.name && (
@@ -209,27 +228,31 @@ export function RepositoriesPanel({
               )}
             </div>
             <div>
-              <label htmlFor="repo-provider" className="mb-1 block text-xs font-medium text-muted-foreground">
+              <Label htmlFor="repo-provider" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Provider
-              </label>
-              <select
-                id="repo-provider"
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-                {...register("provider")}
+              </Label>
+              <Select
+                value={provider}
+                onValueChange={(v) => setValue("provider", v as RepoFormValues["provider"])}
               >
-                <option value="GITHUB">GitHub</option>
-                <option value="FORGEJO">Forgejo</option>
-              </select>
+                <SelectTrigger id="repo-provider" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="GITHUB">GitHub</SelectItem>
+                  <SelectItem value="FORGEJO">Forgejo</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div>
-            <label htmlFor="repo-url" className="mb-1 block text-xs font-medium text-muted-foreground">
+            <Label htmlFor="repo-url" className="mb-1 block text-xs font-medium text-muted-foreground">
               URL
-            </label>
-            <input
+            </Label>
+            <Input
               id="repo-url"
               placeholder="https://github.com/org/repo"
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+              aria-invalid={!!errors.url}
               {...register("url")}
             />
             {errors.url && (
@@ -237,15 +260,10 @@ export function RepositoriesPanel({
             )}
           </div>
           <div>
-            <label htmlFor="repo-branch" className="mb-1 block text-xs font-medium text-muted-foreground">
+            <Label htmlFor="repo-branch" className="mb-1 block text-xs font-medium text-muted-foreground">
               Default branch (optional)
-            </label>
-            <input
-              id="repo-branch"
-              placeholder="main"
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-              {...register("defaultBranch")}
-            />
+            </Label>
+            <Input id="repo-branch" placeholder="main" {...register("defaultBranch")} />
           </div>
           {serverError && (
             <p className="text-sm text-danger" role="alert">
@@ -253,48 +271,47 @@ export function RepositoriesPanel({
             </p>
           )}
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-            >
+            <Button type="submit" size="sm" disabled={isSubmitting}>
               {isSubmitting ? "Saving…" : "Add Repository"}
-            </button>
-            <button
-              type="button"
-              onClick={cancel}
-              className="rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={cancel}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
       {canManage && linkable.length > 0 && (
         <div className="flex items-center gap-2" data-testid="repository-linker">
-          <select
-            aria-label="Link an existing repository"
-            value={linkTarget}
-            onChange={(e) => setLinkTarget(e.target.value)}
-            className="rounded-md border bg-background px-2 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-          >
-            <option value="">Link an existing repository…</option>
-            {linkable.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name} · {PROVIDER_LABELS[r.provider]}
-                {r.homeProjectKey ? ` (home: ${r.homeProjectKey})` : ""}
-              </option>
-            ))}
-          </select>
-          <button
+          <Select value={linkTarget} onValueChange={setLinkTarget}>
+            <SelectTrigger
+              aria-label="Link an existing repository"
+              size="sm"
+              className="w-auto"
+            >
+              <SelectValue>Link an existing repository…</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={LINK_PLACEHOLDER} disabled>
+                Link an existing repository…
+              </SelectItem>
+              {linkable.map((r) => (
+                <SelectItem key={r.id} value={r.id}>
+                  {r.name} · {PROVIDER_LABELS[r.provider]}
+                  {r.homeProjectKey ? ` (home: ${r.homeProjectKey})` : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
             type="button"
-            disabled={!linkTarget || busy}
-            onClick={() => linkExisting(linkTarget)}
-            className="rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
+            variant="outline"
+            size="sm"
+            disabled={linkTarget === LINK_PLACEHOLDER || busy}
+            onClick={() => linkTarget !== LINK_PLACEHOLDER && linkExisting(linkTarget)}
           >
             Link
-          </button>
+          </Button>
         </div>
       )}
 
@@ -344,7 +361,7 @@ export function RepositoriesPanel({
                   aria-label={`Unlink ${repo.name}`}
                   title={`Unlink ${repo.name}`}
                   disabled={busy}
-                  onClick={() => unlink(repo)}
+                  onClick={() => setUnlinkTarget(repo)}
                   className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                 >
                   <LinkBreakIcon className="h-4 w-4" aria-hidden />
@@ -354,6 +371,34 @@ export function RepositoriesPanel({
           ))}
         </ul>
       )}
+
+      <AlertDialog
+        open={!!unlinkTarget}
+        onOpenChange={(open) => !open && setUnlinkTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unlink repository</AlertDialogTitle>
+            <AlertDialogDescription>
+              {unlinkTarget
+                ? `Unlink ${unlinkTarget.name} from this project? Issues tagged with it will lose the repository tag. The repository itself is not deleted.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="confirm-dialog-action"
+              onClick={(e) => {
+                e.preventDefault();
+                if (unlinkTarget) unlink(unlinkTarget);
+              }}
+            >
+              Unlink
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -3,6 +3,25 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { XIcon } from "@phosphor-icons/react/ssr";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export interface GroupData {
   id: string;
@@ -11,6 +30,9 @@ export interface GroupData {
   isDefault: boolean;
   members: { id: string; name: string }[];
 }
+
+/** Radix Select cannot use "" as an item value — sentinel for the placeholder */
+const ADD_MEMBER = "__add_member__";
 
 interface GroupCardProps {
   group: GroupData;
@@ -21,15 +43,20 @@ interface GroupCardProps {
 
 function GroupCard({ group, users, canEdit }: GroupCardProps) {
   const router = useRouter();
-  const [selectedUserId, setSelectedUserId] = useState("");
+  const [selectedUserId, setSelectedUserId] = useState(ADD_MEMBER);
   const [isPending, setIsPending] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const memberIds = new Set(group.members.map((m) => m.id));
   const availableUsers = users.filter((u) => !memberIds.has(u.id));
+  const hasAvailable = availableUsers.length > 0;
 
   async function addMember(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedUserId) return;
+    if (!selectedUserId || selectedUserId === ADD_MEMBER) return;
     setIsPending(true);
     try {
       const res = await fetch(`/api/groups/${group.id}/members`, {
@@ -39,37 +66,38 @@ function GroupCard({ group, users, canEdit }: GroupCardProps) {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           typeof body?.error === "string" ? body.error : "Failed to add member"
         );
         return;
       }
-      setSelectedUserId("");
+      setSelectedUserId(ADD_MEMBER);
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setIsPending(false);
     }
   }
 
-  async function removeMember(memberId: string, memberName: string) {
-    if (!window.confirm(`Remove ${memberName} from "${group.name}"?`)) return;
+  async function removeMember() {
+    if (!removeTarget) return;
     setIsPending(true);
     try {
-      const res = await fetch(`/api/groups/${group.id}/members/${memberId}`, {
+      const res = await fetch(`/api/groups/${group.id}/members/${removeTarget.id}`, {
         method: "DELETE",
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           typeof body?.error === "string" ? body.error : "Failed to remove member"
         );
         return;
       }
+      setRemoveTarget(null);
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setIsPending(false);
     }
@@ -104,7 +132,7 @@ function GroupCard({ group, users, canEdit }: GroupCardProps) {
                   type="button"
                   aria-label={`Remove ${m.name} from ${group.name}`}
                   title={`Remove ${m.name}`}
-                  onClick={() => removeMember(m.id, m.name)}
+                  onClick={() => setRemoveTarget({ id: m.id, name: m.name })}
                   disabled={isPending}
                   className="ml-auto rounded p-0.5 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
                 >
@@ -118,31 +146,69 @@ function GroupCard({ group, users, canEdit }: GroupCardProps) {
 
       {canEdit && (
         <form onSubmit={addMember} className="mt-2 flex gap-1.5">
-          <select
-            aria-label={`Add member to ${group.name}`}
+          <Select
             value={selectedUserId}
-            onChange={(e) => setSelectedUserId(e.target.value)}
-            disabled={isPending || availableUsers.length === 0}
-            className="min-w-0 flex-1 rounded-md border bg-background px-1.5 py-1 text-xs outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50"
+            onValueChange={setSelectedUserId}
+            disabled={isPending || !hasAvailable}
           >
-            <option value="">
-              {availableUsers.length === 0 ? "No users to add" : "Add member…"}
-            </option>
-            {availableUsers.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-          <button
+            <SelectTrigger
+              aria-label={`Add member to ${group.name}`}
+              size="sm"
+              className="min-w-0 flex-1 text-xs"
+            >
+              <SelectValue>
+                {hasAvailable ? "Add member…" : "No users to add"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ADD_MEMBER} disabled className="text-xs">
+                {hasAvailable ? "Add member…" : "No users to add"}
+              </SelectItem>
+              {availableUsers.map((u) => (
+                <SelectItem key={u.id} value={u.id} className="text-xs">
+                  {u.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
             type="submit"
-            disabled={isPending || !selectedUserId}
-            className="rounded-md border px-2 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+            variant="outline"
+            size="sm"
+            disabled={isPending || !selectedUserId || selectedUserId === ADD_MEMBER}
           >
             Add
-          </button>
+          </Button>
         </form>
       )}
+
+      <AlertDialog
+        open={!!removeTarget}
+        onOpenChange={(open) => !open && setRemoveTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove member</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeTarget
+                ? `Remove ${removeTarget.name} from "${group.name}"?`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="confirm-dialog-action"
+              onClick={(e) => {
+                e.preventDefault();
+                removeMember();
+              }}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

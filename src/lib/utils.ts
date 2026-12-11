@@ -1,3 +1,5 @@
+export { cn } from "cn";
+
 /** Format a date to a readable string */
 export function formatDate(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;
@@ -24,7 +26,7 @@ export function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
-  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 }
 
 /** Slugify a string for URLs */

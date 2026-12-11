@@ -2,6 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+/** Radix Select cannot use "" as an item value — sentinel for Unassigned */
+const UNASSIGNED = "__unassigned__";
 
 interface AssigneeSelectProps {
   displayId: string;
@@ -29,23 +40,25 @@ export function AssigneeSelect({
   if (!canEdit) {
     return (
       <span className="text-sm">
-        {currentName ?? <span className="text-muted-foreground">Unassigned</span>}
+        {currentName ?? (
+          <span className="text-muted-foreground">Unassigned</span>
+        )}
       </span>
     );
   }
 
-  async function onChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const next = e.target.value || null;
+  async function onValueChange(next: string) {
+    const assignee = next === UNASSIGNED ? null : next;
     setIsPending(true);
     try {
       const res = await fetch(`/api/issues/${displayId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assigneeId: next }),
+        body: JSON.stringify({ assigneeId: assignee }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           res.status === 401
             ? "Please sign in to update the assignee."
             : body?.error || "Failed to update assignee"
@@ -54,29 +67,32 @@ export function AssigneeSelect({
       }
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setIsPending(false);
     }
   }
 
   return (
-    <select
-      aria-label={`Assignee for ${displayId}`}
-      value={assigneeId ?? ""}
-      onChange={onChange}
-      disabled={isPending}
-      className={
-        className ??
-        "rounded-md border bg-background px-2 py-1 text-xs outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50"
-      }
-    >
-      <option value="">Unassigned</option>
-      {users.map((u) => (
-        <option key={u.id} value={u.id}>
-          {u.name}
-        </option>
-      ))}
-    </select>
+    <Select value={assigneeId ?? UNASSIGNED} onValueChange={onValueChange}>
+      <SelectTrigger
+        aria-label={`Assignee for ${displayId}`}
+        disabled={isPending}
+        size="sm"
+        className={className ?? "w-36 text-xs"}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={UNASSIGNED} className="text-xs">
+          Unassigned
+        </SelectItem>
+        {users.map((u) => (
+          <SelectItem key={u.id} value={u.id} className="text-xs">
+            {u.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

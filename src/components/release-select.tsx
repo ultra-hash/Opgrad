@@ -1,6 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+/** Radix Select cannot use "" as an item value — sentinel for "No release" */
+const NO_RELEASE = "__none__";
 
 interface ReleaseSelectProps {
   displayId: string;
@@ -26,48 +37,49 @@ export function ReleaseSelect({
     return <span className="text-sm">{name ?? "—"}</span>;
   }
 
-  async function onChange(next: string) {
+  async function onValueChange(next: string) {
     try {
       const res = await fetch(`/api/issues/${displayId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ releaseId: next || null }),
+        body: JSON.stringify({ releaseId: next === NO_RELEASE ? null : next }),
       });
       if (res.status === 401) {
-        alert("Your session has expired. Please sign in again.");
+        toast.error("Your session has expired. Please sign in again.");
         return;
       }
       if (!res.ok) {
-        alert("Failed to update release. Please try again.");
+        toast.error("Failed to update release. Please try again.");
         return;
       }
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     }
   }
 
   return (
-    <select
-      aria-label={`Release for ${displayId}`}
-      value={releaseId ?? ""}
-      onChange={(e) => onChange(e.target.value)}
-      className={
-        className ??
-        "w-32 rounded-md border bg-background px-1.5 py-1 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-      }
-    >
-      <option value="">No release</option>
-      {releases.map((r) => (
-        <option
-          key={r.id}
-          value={r.id}
-          disabled={!r.taggable && r.id !== releaseId}
-        >
-          {r.name}
-          {!r.taggable && r.id !== releaseId ? " (shipped)" : ""}
-        </option>
-      ))}
-    </select>
+    <Select value={releaseId ?? NO_RELEASE} onValueChange={onValueChange}>
+      <SelectTrigger
+        aria-label={`Release for ${displayId}`}
+        size="sm"
+        className={className ?? "w-36 text-sm"}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NO_RELEASE}>No release</SelectItem>
+        {releases.map((r) => (
+          <SelectItem
+            key={r.id}
+            value={r.id}
+            disabled={!r.taggable && r.id !== releaseId}
+          >
+            {r.name}
+            {!r.taggable && r.id !== releaseId ? " (shipped)" : ""}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

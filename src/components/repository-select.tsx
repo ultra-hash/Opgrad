@@ -1,17 +1,33 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const PROVIDER_LABELS: Record<string, string> = {
   GITHUB: "GitHub",
   FORGEJO: "Forgejo",
 };
 
+/** Radix Select cannot use "" as an item value — sentinel for "No repository" */
+const NO_REPOSITORY = "__none__";
+
 interface RepositorySelectProps {
   displayId: string;
   repositoryId: string | null;
   /** Repositories linked to the issue's project */
-  repositories: { id: string; name: string; url: string; provider: string }[];
+  repositories: {
+    id: string;
+    name: string;
+    url: string;
+    provider: string;
+  }[];
   /** Signed-in users can tag; anonymous visitors see plain text */
   canEdit: boolean;
   className?: string;
@@ -37,25 +53,30 @@ export function RepositorySelect({
         className="text-sm text-primary hover:underline"
       >
         {current.name}
-        <span className="text-muted-foreground"> · {PROVIDER_LABELS[current.provider] ?? current.provider}</span>
+        <span className="text-muted-foreground">
+          {" · "}
+          {PROVIDER_LABELS[current.provider] ?? current.provider}
+        </span>
       </a>
     );
   }
 
-  async function onChange(next: string) {
+  async function onValueChange(next: string) {
     try {
       const res = await fetch(`/api/issues/${displayId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repositoryId: next || null }),
+        body: JSON.stringify({
+          repositoryId: next === NO_REPOSITORY ? null : next,
+        }),
       });
       if (res.status === 401) {
-        alert("Your session has expired. Please sign in again.");
+        toast.error("Your session has expired. Please sign in again.");
         return;
       }
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           typeof body?.error === "string" && !Array.isArray(body.error)
             ? body.error
             : "Failed to update repository. Please try again."
@@ -64,26 +85,27 @@ export function RepositorySelect({
       }
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     }
   }
 
   return (
-    <select
-      aria-label={`Repository for ${displayId}`}
-      value={repositoryId ?? ""}
-      onChange={(e) => onChange(e.target.value)}
-      className={
-        className ??
-        "w-40 rounded-md border bg-background px-1.5 py-1 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-      }
-    >
-      <option value="">No repository</option>
-      {repositories.map((r) => (
-        <option key={r.id} value={r.id}>
-          {r.name} · {PROVIDER_LABELS[r.provider] ?? r.provider}
-        </option>
-      ))}
-    </select>
+    <Select value={repositoryId ?? NO_REPOSITORY} onValueChange={onValueChange}>
+      <SelectTrigger
+        aria-label={`Repository for ${displayId}`}
+        size="sm"
+        className={className ?? "w-44 text-sm"}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NO_REPOSITORY}>No repository</SelectItem>
+        {repositories.map((r) => (
+          <SelectItem key={r.id} value={r.id}>
+            {r.name} · {PROVIDER_LABELS[r.provider] ?? r.provider}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

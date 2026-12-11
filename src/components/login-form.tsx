@@ -5,6 +5,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { loginSchema, type LoginInput } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export function LoginForm({ nextPath }: { nextPath: string }) {
   const router = useRouter();
@@ -50,18 +53,15 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       noValidate
     >
       <div>
-        <label
-          htmlFor="email"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="email" className="mb-1.5 block">
           Email <span className="text-danger">*</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          aria-invalid={!!errors.email}
           {...register("email")}
         />
         {errors.email && (
@@ -70,18 +70,15 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
       </div>
 
       <div>
-        <label
-          htmlFor="password"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="password" className="mb-1.5 block">
           Password <span className="text-danger">*</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="password"
           type="password"
           autoComplete="current-password"
           placeholder="••••••••"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          aria-invalid={!!errors.password}
           {...register("password")}
         />
         {errors.password && (
@@ -89,13 +86,9 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         )}
       </div>
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-      >
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? "Signing in…" : "Sign in"}
-      </button>
+      </Button>
 
       <p className="text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}

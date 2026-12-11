@@ -3,7 +3,21 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { formatDate } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -22,9 +36,6 @@ interface CommentsSectionProps {
   /** Top-level comments with nested replies, in chronological order */
   comments: CommentNode[];
 }
-
-const textareaClasses =
-  "w-full resize-none rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary";
 
 function formatError(body: { error?: unknown } | null): string {
   return Array.isArray(body?.error)
@@ -51,6 +62,7 @@ function CommentItem({
   const [replyBody, setReplyBody] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function submitReply(e: React.FormEvent) {
     e.preventDefault();
@@ -83,14 +95,16 @@ function CommentItem({
   }
 
   async function deleteComment() {
-    if (!window.confirm("Delete this comment? Its replies will be deleted too.")) {
-      return;
-    }
     const res = await fetch(`/api/comments/${comment.id}`, { method: "DELETE" });
     if (!res.ok) {
-      alert(res.status === 401 ? "Please sign in to delete comments." : "Failed to delete comment");
+      toast.error(
+        res.status === 401
+          ? "Please sign in to delete comments."
+          : "Failed to delete comment"
+      );
       return;
     }
+    setConfirmOpen(false);
     onPosted();
   }
 
@@ -114,45 +128,72 @@ function CommentItem({
           {/* Actions */}
           {canModerate && (
             <div className="mt-1 flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="xs"
+                className="text-muted-foreground hover:text-primary"
                 onClick={() => setIsReplying((v) => !v)}
-                className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
               >
                 {isReplying ? "Cancel" : "Reply"}
-              </button>
-              <button
-                type="button"
-                onClick={deleteComment}
-                className="text-xs text-muted-foreground transition-colors hover:text-danger"
-              >
-                Delete
-              </button>
+              </Button>
+              <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="text-muted-foreground hover:text-danger"
+                  >
+                    Delete
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete comment</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Delete this comment? Its replies will be deleted too.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      data-testid="confirm-dialog-action"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        deleteComment();
+                      }}
+                    >
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           )}
 
           {/* Reply form */}
           {isReplying && (
             <form onSubmit={submitReply} className="mt-2 space-y-2">
-              <textarea
+              <Textarea
                 value={replyBody}
                 onChange={(e) => setReplyBody(e.target.value)}
                 rows={2}
                 placeholder={`Reply to ${comment.user.name}…`}
                 aria-label="Reply body"
-                className={textareaClasses}
+                className="resize-none"
               />
               {error && (
                 <p className="text-xs text-danger">{error}</p>
               )}
               <div className="flex items-center justify-end">
-                <button
+                <Button
                   type="submit"
+                  size="sm"
                   disabled={isSubmitting || !replyBody.trim()}
-                  className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
                 >
                   {isSubmitting ? "Replying…" : "Reply"}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -251,23 +292,19 @@ export function CommentsSection({
       {/* New comment */}
       {currentUser ? (
         <form onSubmit={onSubmit} className="space-y-2">
-          <textarea
+          <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={3}
             placeholder={`Comment as ${currentUser.name}…`}
             aria-label="Comment body"
-            className={textareaClasses}
+            className="resize-none"
           />
           {error && <p className="text-xs text-danger">{error}</p>}
           <div className="flex items-center justify-end">
-            <button
-              type="submit"
-              disabled={isSubmitting || !body.trim()}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-            >
+            <Button type="submit" size="sm" disabled={isSubmitting || !body.trim()}>
               {isSubmitting ? "Posting…" : "Comment"}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (

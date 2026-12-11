@@ -15,7 +15,21 @@ import {
   RocketLaunchIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
+import { toast } from "sonner";
 import { DeleteButton } from "@/components/delete-button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 /** Minimal structural type for a Phosphor icon component. */
 type ActionIcon = ComponentType<{
@@ -113,6 +127,11 @@ export function ReleasesPanel({
   const [editing, setEditing] = useState<ReleaseData | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Lifecycle transitions that need confirmation (cut / close)
+  const [confirmTarget, setConfirmTarget] = useState<{
+    release: ReleaseData;
+    target: ReleaseData["status"];
+  } | null>(null);
 
   const {
     register,
@@ -174,18 +193,16 @@ export function ReleasesPanel({
     }
   }
 
+  function requestAction(release: ReleaseData, target: ReleaseData["status"]) {
+    // Cut and close are destructive-ish: confirm first
+    if (target === "RELEASED" || target === "CLOSED") {
+      setConfirmTarget({ release, target });
+      return;
+    }
+    transition(release, target);
+  }
+
   async function transition(release: ReleaseData, target: ReleaseData["status"]) {
-    if (
-      target === "RELEASED" &&
-      !window.confirm(
-        `Cut ${release.name}?\n\nThis stamps the release date and freezes it: no new issues can be tagged, it cannot be edited or deleted. This action is recorded in the release history.`
-      )
-    ) {
-      return;
-    }
-    if (target === "CLOSED" && !window.confirm(`Archive ${release.name}? It will stay visible but read-only forever.`)) {
-      return;
-    }
     setBusyId(release.id);
     try {
       const res = await fetch(`/api/releases/${release.id}/status`, {
@@ -195,14 +212,15 @@ export function ReleasesPanel({
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           typeof body?.error === "string" ? body.error : "Failed to change status"
         );
         return;
       }
+      setConfirmTarget(null);
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setBusyId(null);
     }
@@ -211,13 +229,9 @@ export function ReleasesPanel({
   return (
     <div className="space-y-4" data-testid="releases-panel">
       {canEdit && !showForm && (
-        <button
-          type="button"
-          onClick={startCreate}
-          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
-        >
+        <Button type="button" onClick={startCreate}>
           + New Release
-        </button>
+        </Button>
       )}
 
       {canEdit && showForm && (
@@ -234,13 +248,13 @@ export function ReleasesPanel({
             (start, cut, close) are available on each release.
           </p>
           <div>
-            <label htmlFor="release-name" className="mb-1 block text-xs font-medium text-muted-foreground">
+            <Label htmlFor="release-name" className="mb-1 block text-xs font-medium text-muted-foreground">
               Name
-            </label>
-            <input
+            </Label>
+            <Input
               id="release-name"
               placeholder="e.g. v1.2"
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+              aria-invalid={!!errors.name}
               {...register("name")}
             />
             {errors.name && (
@@ -248,14 +262,10 @@ export function ReleasesPanel({
             )}
           </div>
           <div>
-            <label htmlFor="release-description" className="mb-1 block text-xs font-medium text-muted-foreground">
+            <Label htmlFor="release-description" className="mb-1 block text-xs font-medium text-muted-foreground">
               Description (optional)
-            </label>
-            <input
-              id="release-description"
-              className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-              {...register("description")}
-            />
+            </Label>
+            <Input id="release-description" {...register("description")} />
           </div>
           {serverError && (
             <p className="text-sm text-danger" role="alert">
@@ -263,20 +273,12 @@ export function ReleasesPanel({
             </p>
           )}
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-            >
+            <Button type="submit" size="sm" disabled={isSubmitting}>
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Release"}
-            </button>
-            <button
-              type="button"
-              onClick={cancel}
-              className="rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={cancel}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -326,7 +328,7 @@ export function ReleasesPanel({
                       aria-label={`${action.label} ${release.name}`}
                       title={action.label}
                       disabled={busyId === release.id}
-                      onClick={() => transition(release, action.target)}
+                      onClick={() => requestAction(release, action.target)}
                       className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${action.className}`}
                       data-testid={`release-action-${release.name}`}
                     >
@@ -360,6 +362,44 @@ export function ReleasesPanel({
           ))}
         </ul>
       )}
+
+      <AlertDialog
+        open={!!confirmTarget}
+        onOpenChange={(open) => !open && setConfirmTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmTarget?.target === "RELEASED"
+                ? "Cut release"
+                : "Archive release"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmTarget?.target === "RELEASED" && confirmTarget.release
+                ? `Cut ${confirmTarget.release.name}? This stamps the release date and freezes it: no new issues can be tagged, it cannot be edited or deleted. This action is recorded in the release history.`
+                : confirmTarget?.release
+                  ? `Archive ${confirmTarget.release.name}? It will stay visible but read-only forever.`
+                  : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="confirm-dialog-action"
+              onClick={(e) => {
+                e.preventDefault();
+                if (confirmTarget) {
+                  transition(confirmTarget.release, confirmTarget.target);
+                }
+              }}
+            >
+              {confirmTarget?.target === "RELEASED"
+                ? "Cut release"
+                : "Archive"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

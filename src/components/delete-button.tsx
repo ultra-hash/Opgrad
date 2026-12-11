@@ -2,6 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface DeleteButtonProps {
   /** API endpoint to send DELETE to (e.g. /api/issues/DEMO-1) */
@@ -25,16 +37,11 @@ export function DeleteButton({
   children,
 }: DeleteButtonProps) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  async function handleClick(e: React.MouseEvent) {
-    // Prevent parent <Link> navigation when nested inside a card link
-    e.preventDefault();
-    e.stopPropagation();
-
+  async function handleConfirm() {
     if (isDeleting) return;
-    if (!window.confirm(confirmMessage)) return;
-
     setIsDeleting(true);
     try {
       const res = await fetch(endpoint, { method: "DELETE" });
@@ -42,31 +49,54 @@ export function DeleteButton({
         const body = await res.json().catch(() => null);
         const message =
           typeof body?.error === "string" ? body.error : "Failed to delete";
-        alert(message);
+        toast.error(message);
+        setOpen(false);
         return;
       }
 
+      setOpen(false);
       if (successRedirect) {
         router.push(successRedirect);
       }
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setIsDeleting(false);
     }
   }
 
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={handleClick}
-      disabled={isDeleting}
-      className={className}
-    >
-      {isDeleting ? "Deleting…" : children}
-    </button>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <button
+          type="button"
+          aria-label={label}
+          title={label}
+          className={className}
+        >
+          {children}
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete confirmation</AlertDialogTitle>
+          <AlertDialogDescription>{confirmMessage}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            data-testid="confirm-dialog-action"
+            disabled={isDeleting}
+            onClick={(e) => {
+              e.preventDefault();
+              handleConfirm();
+            }}
+          >
+            {isDeleting ? "Deleting…" : "Delete"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

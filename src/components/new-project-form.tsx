@@ -6,6 +6,11 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createProjectSchema, type CreateProjectInput } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function NewProjectForm() {
   const router = useRouter();
@@ -58,24 +63,21 @@ export function NewProjectForm() {
       noValidate
     >
       {serverError && (
-        <div className="rounded-md border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger">
-          {serverError}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{serverError}</AlertDescription>
+        </Alert>
       )}
 
       {/* Name */}
       <div>
-        <label
-          htmlFor="name"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="name" className="mb-1.5 block">
           Project Name <span className="text-danger">*</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="name"
           type="text"
           placeholder="e.g. Website Redesign"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          aria-invalid={!!errors.name}
           {...register("name")}
         />
         {errors.name && (
@@ -85,18 +87,16 @@ export function NewProjectForm() {
 
       {/* Key */}
       <div>
-        <label
-          htmlFor="key"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="key" className="mb-1.5 block">
           Project Key <span className="text-danger">*</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="key"
           type="text"
           placeholder="e.g. WEB"
           maxLength={10}
-          className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm uppercase outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          className="font-mono uppercase"
+          aria-invalid={!!errors.key}
           {...register("key")}
         />
         <p className="mt-1 text-xs text-muted-foreground">
@@ -113,17 +113,14 @@ export function NewProjectForm() {
 
       {/* Icon */}
       <div>
-        <label
-          htmlFor="icon"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="icon" className="mb-1.5 block">
           Icon <span className="text-xs text-muted-foreground">(optional)</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="icon"
           type="text"
           placeholder="Shown next to the project name"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          aria-invalid={!!errors.icon}
           {...register("icon")}
         />
         {errors.icon && (
@@ -133,18 +130,16 @@ export function NewProjectForm() {
 
       {/* Description */}
       <div>
-        <label
-          htmlFor="description"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="description" className="mb-1.5 block">
           Description{" "}
           <span className="text-xs text-muted-foreground">(optional)</span>
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="description"
           rows={4}
           placeholder="What is this project about?"
-          className="w-full resize-none rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          className="resize-none"
+          aria-invalid={!!errors.description}
           {...register("description")}
         />
         {errors.description && (
@@ -154,19 +149,12 @@ export function NewProjectForm() {
 
       {/* Actions */}
       <div className="flex items-center justify-end gap-3 border-t pt-4">
-        <Link
-          href="/dashboard"
-          className="rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          Cancel
-        </Link>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-        >
+        <Button asChild variant="ghost">
+          <Link href="/dashboard">Cancel</Link>
+        </Button>
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Creating…" : "Create Project"}
-        </button>
+        </Button>
       </div>
     </form>
   );

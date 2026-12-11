@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { StatusBadge } from "@/components/issue-badges";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const STATUSES = [
   "BACKLOG",
@@ -21,7 +29,12 @@ interface StatusSelectProps {
   className?: string;
 }
 
-export function StatusSelect({ displayId, status, canEdit, className }: StatusSelectProps) {
+export function StatusSelect({
+  displayId,
+  status,
+  canEdit,
+  className,
+}: StatusSelectProps) {
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
 
@@ -29,8 +42,7 @@ export function StatusSelect({ displayId, status, canEdit, className }: StatusSe
     return <StatusBadge status={status} />;
   }
 
-  async function onChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const next = e.target.value;
+  async function onValueChange(next: string) {
     if (next === status) return;
     setIsPending(true);
     try {
@@ -41,7 +53,7 @@ export function StatusSelect({ displayId, status, canEdit, className }: StatusSe
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           res.status === 401
             ? "Please sign in to update issue status."
             : body?.error || "Failed to update status"
@@ -50,28 +62,29 @@ export function StatusSelect({ displayId, status, canEdit, className }: StatusSe
       }
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setIsPending(false);
     }
   }
 
   return (
-    <select
-      aria-label={`Status for ${displayId}`}
-      value={status}
-      onChange={onChange}
-      disabled={isPending}
-      className={
-        className ??
-        "rounded-md border bg-background px-2 py-1 text-xs outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50"
-      }
-    >
-      {STATUSES.map((s) => (
-        <option key={s} value={s}>
-          {s.replace(/_/g, " ")}
-        </option>
-      ))}
-    </select>
+    <Select value={status} onValueChange={onValueChange}>
+      <SelectTrigger
+        aria-label={`Status for ${displayId}`}
+        disabled={isPending}
+        size="sm"
+        className={className ?? "w-32 text-xs"}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {STATUSES.map((s) => (
+          <SelectItem key={s} value={s} className="text-xs">
+            {s.replace(/_/g, " ")}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

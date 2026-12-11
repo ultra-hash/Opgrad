@@ -6,6 +6,18 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // ─── Form schema (projectId is injected server-side / on submit) ─────────────
 
@@ -66,6 +78,12 @@ const STATUS_OPTIONS = [
   "CLOSED",
 ] as const;
 
+// Radix Select forbids "" item values — sentinels stand in for "empty"
+const UNASSIGNED = "__unassigned__";
+const UNSPECIFIED = "__unspecified__";
+const NO_PARENT = "__none__";
+const NO_RELEASE = "__none__";
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function NewIssueForm({ projectId, projectKey, users, currentUserId, parentCandidates, releases }: NewIssueFormProps) {
@@ -75,6 +93,8 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<IssueFormInput>({
     resolver: zodResolver(issueFormSchema),
@@ -85,15 +105,23 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
       description: "",
       priority: "MEDIUM",
       status: "BACKLOG",
-      assigneeId: "",
+      assigneeId: UNASSIGNED,
       reporterId: currentUserId,
-      parentIssueId: "",
-      releaseId: "",
+      parentIssueId: NO_PARENT,
+      releaseId: NO_RELEASE,
       labelsText: "",
       storyPoints: "",
       dueDate: "",
     },
   });
+
+  const type = watch("type");
+  const priority = watch("priority");
+  const status = watch("status");
+  const assigneeId = watch("assigneeId");
+  const reporterId = watch("reporterId");
+  const parentIssueId = watch("parentIssueId");
+  const releaseId = watch("releaseId");
 
   async function onSubmit(data: IssueFormInput) {
     setServerError(null);
@@ -109,10 +137,10 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
           description: data.description || undefined,
           priority: data.priority,
           status: data.status,
-          assigneeId: data.assigneeId || undefined,
-          reporterId: data.reporterId || undefined,
-          parentIssueId: data.parentIssueId || undefined,
-          releaseId: data.releaseId || undefined,
+          assigneeId: data.assigneeId === UNASSIGNED ? undefined : data.assigneeId,
+          reporterId: data.reporterId === UNSPECIFIED ? undefined : data.reporterId,
+          parentIssueId: data.parentIssueId === NO_PARENT ? undefined : data.parentIssueId,
+          releaseId: data.releaseId === NO_RELEASE ? undefined : data.releaseId,
           labels: data.labelsText
             .split(",")
             .map((l) => l.trim())
@@ -146,46 +174,41 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
       noValidate
     >
       {serverError && (
-        <div className="rounded-md border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger">
-          {serverError}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{serverError}</AlertDescription>
+        </Alert>
       )}
 
       {/* Type + Title */}
       <div className="grid gap-6 sm:grid-cols-[160px_1fr]">
         <div>
-          <label
-            htmlFor="type"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="type" className="mb-1.5 block">
             Type
-          </label>
-          <select
-            id="type"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("type")}
-          >
-            {TYPE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={type} onValueChange={(v) => setValue("type", v as IssueFormInput["type"])}>
+            <SelectTrigger id="type" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TYPE_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div>
-          <label
-            htmlFor="title"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="title" className="mb-1.5 block">
             Title <span className="text-danger">*</span>
-          </label>
-          <input
+          </Label>
+          <Input
             id="title"
             type="text"
             placeholder="e.g. Login page returns 500 on invalid credentials"
             maxLength={500}
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+            aria-invalid={!!errors.title}
             {...register("title")}
           />
           {errors.title && (
@@ -196,19 +219,15 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
 
       {/* Summary */}
       <div>
-        <label
-          htmlFor="summary"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="summary" className="mb-1.5 block">
           Summary{" "}
           <span className="text-xs text-muted-foreground">(optional)</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="summary"
           type="text"
           placeholder="One-line summary shown in lists and cards"
           maxLength={200}
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
           {...register("summary")}
         />
         {errors.summary && (
@@ -218,18 +237,15 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
 
       {/* Description */}
       <div>
-        <label
-          htmlFor="description"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="description" className="mb-1.5 block">
           Description{" "}
           <span className="text-xs text-muted-foreground">(optional)</span>
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="description"
           rows={5}
           placeholder="Steps to reproduce, expected behavior, context…"
-          className="w-full resize-none rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          className="resize-none"
           {...register("description")}
         />
       </div>
@@ -237,88 +253,80 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
       {/* Priority / Status / Assignee */}
       <div className="grid gap-6 sm:grid-cols-3">
         <div>
-          <label
-            htmlFor="priority"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="priority" className="mb-1.5 block">
             Priority
-          </label>
-          <select
-            id="priority"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("priority")}
-          >
-            {PRIORITY_OPTIONS.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={priority} onValueChange={(v) => setValue("priority", v as IssueFormInput["priority"])}>
+            <SelectTrigger id="priority" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PRIORITY_OPTIONS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div>
-          <label
-            htmlFor="status"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="status" className="mb-1.5 block">
             Status
-          </label>
-          <select
-            id="status"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("status")}
-          >
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {s.replace(/_/g, " ")}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={status} onValueChange={(v) => setValue("status", v as IssueFormInput["status"])}>
+            <SelectTrigger id="status" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s.replace(/_/g, " ")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div>
-          <label
-            htmlFor="assigneeId"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="assigneeId" className="mb-1.5 block">
             Assignee
-          </label>
-          <select
-            id="assigneeId"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("assigneeId")}
-          >
-            <option value="">Unassigned</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={assigneeId} onValueChange={(v) => setValue("assigneeId", v)}>
+            <SelectTrigger id="assigneeId" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
+              {users.map((u) => (
+                <SelectItem key={u.id} value={u.id}>
+                  {u.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
       {/* Reporter */}
       <div className="grid gap-6 sm:grid-cols-3">
         <div>
-          <label
-            htmlFor="reporterId"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="reporterId" className="mb-1.5 block">
             Reporter
-          </label>
-          <select
-            id="reporterId"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("reporterId")}
-          >
-            <option value="">Unspecified</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={reporterId} onValueChange={(v) => setValue("reporterId", v)}>
+            <SelectTrigger id="reporterId" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={UNSPECIFIED}>Unspecified</SelectItem>
+              {users.map((u) => (
+                <SelectItem key={u.id} value={u.id}>
+                  {u.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <p className="mt-1 text-xs text-muted-foreground">
             Defaults to you; the person reporting the issue.
           </p>
@@ -326,24 +334,22 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
 
         {/* Parent issue (tree structure) */}
         <div>
-          <label
-            htmlFor="parentIssueId"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="parentIssueId" className="mb-1.5 block">
             Parent Issue
-          </label>
-          <select
-            id="parentIssueId"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("parentIssueId")}
-          >
-            <option value="">None (top level)</option>
-            {parentCandidates.map((issue) => (
-              <option key={issue.id} value={issue.id}>
-                {issue.displayId} — {issue.title}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={parentIssueId} onValueChange={(v) => setValue("parentIssueId", v)}>
+            <SelectTrigger id="parentIssueId" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_PARENT}>None (top level)</SelectItem>
+              {parentCandidates.map((issue) => (
+                <SelectItem key={issue.id} value={issue.id}>
+                  {issue.displayId} — {issue.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <p className="mt-1 text-xs text-muted-foreground">
             Nest this issue under an existing one (epic, story, or task).
           </p>
@@ -351,24 +357,22 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
 
         {/* Release */}
         <div>
-          <label
-            htmlFor="releaseId"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="releaseId" className="mb-1.5 block">
             Release
-          </label>
-          <select
-            id="releaseId"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("releaseId")}
-          >
-            <option value="">No release</option>
-            {releases.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={releaseId} onValueChange={(v) => setValue("releaseId", v)}>
+            <SelectTrigger id="releaseId" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_RELEASE}>No release</SelectItem>
+              {releases.map((r) => (
+                <SelectItem key={r.id} value={r.id}>
+                  {r.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <p className="mt-1 text-xs text-muted-foreground">
             Tag this issue with one pre-created release.
           </p>
@@ -378,18 +382,14 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
       {/* Labels / Story Points / Due Date */}
       <div className="grid gap-6 sm:grid-cols-3">
         <div>
-          <label
-            htmlFor="labelsText"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="labelsText" className="mb-1.5 block">
             Labels{" "}
             <span className="text-xs text-muted-foreground">(optional)</span>
-          </label>
-          <input
+          </Label>
+          <Input
             id="labelsText"
             type="text"
             placeholder="frontend, auth"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
             {...register("labelsText")}
           />
           <p className="mt-1 text-xs text-muted-foreground">
@@ -398,19 +398,16 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
         </div>
 
         <div>
-          <label
-            htmlFor="storyPoints"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="storyPoints" className="mb-1.5 block">
             Story Points{" "}
             <span className="text-xs text-muted-foreground">(optional)</span>
-          </label>
-          <input
+          </Label>
+          <Input
             id="storyPoints"
             type="number"
             min={1}
             placeholder="e.g. 3"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+            aria-invalid={!!errors.storyPoints}
             {...register("storyPoints")}
           />
           {errors.storyPoints && (
@@ -421,17 +418,14 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
         </div>
 
         <div>
-          <label
-            htmlFor="dueDate"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="dueDate" className="mb-1.5 block">
             Due Date{" "}
             <span className="text-xs text-muted-foreground">(optional)</span>
-          </label>
-          <input
+          </Label>
+          <Input
             id="dueDate"
             type="date"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+            className="[color-scheme:dark]"
             {...register("dueDate")}
           />
         </div>
@@ -443,19 +437,12 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
           {projectKey}-&lt;next&gt;
         </p>
         <div className="flex items-center gap-3">
-          <Link
-            href={`/project/${projectKey}`}
-            className="rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Cancel
-          </Link>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-          >
+          <Button asChild variant="ghost">
+            <Link href={`/project/${projectKey}`}>Cancel</Link>
+          </Button>
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Creating…" : "Create Issue"}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

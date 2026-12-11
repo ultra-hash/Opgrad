@@ -5,6 +5,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { registerSchema, type RegisterInput } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export function RegisterForm({ nextPath }: { nextPath: string }) {
   const router = useRouter();
@@ -50,18 +53,15 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
       noValidate
     >
       <div>
-        <label
-          htmlFor="name"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="name" className="mb-1.5 block">
           Name <span className="text-danger">*</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="name"
           type="text"
           autoComplete="name"
           placeholder="Your name"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          aria-invalid={!!errors.name}
           {...register("name")}
         />
         {errors.name && (
@@ -70,18 +70,15 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
       </div>
 
       <div>
-        <label
-          htmlFor="email"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="email" className="mb-1.5 block">
           Email <span className="text-danger">*</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="email"
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          aria-invalid={!!errors.email}
           {...register("email")}
         />
         {errors.email && (
@@ -90,18 +87,15 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
       </div>
 
       <div>
-        <label
-          htmlFor="password"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="password" className="mb-1.5 block">
           Password <span className="text-danger">*</span>
-        </label>
-        <input
+        </Label>
+        <Input
           id="password"
           type="password"
           autoComplete="new-password"
           placeholder="At least 8 characters"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          aria-invalid={!!errors.password}
           {...register("password")}
         />
         {errors.password && (
@@ -109,13 +103,9 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
         )}
       </div>
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-      >
+      <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? "Creating account…" : "Create account"}
-      </button>
+      </Button>
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}

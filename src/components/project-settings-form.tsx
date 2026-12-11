@@ -6,6 +6,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { GlobeHemisphereWestIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 const settingsSchema = z.object({
   name: z.string().min(1, "Name is required").max(200),
@@ -155,33 +159,19 @@ export function ProjectSettingsForm({
     >
       <div className="grid gap-6 sm:grid-cols-[80px_1fr]">
         <div>
-          <label
-            htmlFor="icon"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="icon" className="mb-1.5 block">
             Icon
-          </label>
-          <input
-            id="icon"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("icon")}
-          />
+          </Label>
+          <Input id="icon" aria-invalid={!!errors.icon} {...register("icon")} />
           {errors.icon && (
             <p className="mt-1 text-xs text-danger">{errors.icon.message}</p>
           )}
         </div>
         <div>
-          <label
-            htmlFor="name"
-            className="mb-1.5 block text-sm font-medium text-foreground"
-          >
+          <Label htmlFor="name" className="mb-1.5 block">
             Name
-          </label>
-          <input
-            id="name"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-            {...register("name")}
-          />
+          </Label>
+          <Input id="name" aria-invalid={!!errors.name} {...register("name")} />
           {errors.name && (
             <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
           )}
@@ -189,16 +179,14 @@ export function ProjectSettingsForm({
       </div>
 
       <div>
-        <label
-          htmlFor="description"
-          className="mb-1.5 block text-sm font-medium text-foreground"
-        >
+        <Label htmlFor="description" className="mb-1.5 block">
           Description
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="description"
           rows={3}
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+          className="resize-none"
+          aria-invalid={!!errors.description}
           {...register("description")}
         />
         {errors.description && (
@@ -207,9 +195,7 @@ export function ProjectSettingsForm({
       </div>
 
       <div>
-        <label className="mb-1.5 block text-sm font-medium text-foreground">
-          Key
-        </label>
+        <Label className="mb-1.5 block">Key</Label>
         <p className="text-sm text-muted-foreground">
           <span className="font-mono">{projectKey}</span> — the key cannot be
           changed after creation.
@@ -251,13 +237,9 @@ export function ProjectSettingsForm({
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-      >
+      <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Saving…" : "Save Settings"}
-      </button>
+      </Button>
     </form>
   );
 }

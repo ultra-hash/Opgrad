@@ -6,7 +6,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import { toast } from "sonner";
 import { DeleteButton } from "@/components/delete-button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const SPRINT_STATUSES = ["PLANNING", "ACTIVE", "COMPLETED", "CANCELLED"] as const;
 
@@ -50,9 +61,6 @@ interface SprintsPanelProps {
   canEdit: boolean;
 }
 
-const inputClass =
-  "w-full rounded-md border bg-background px-2 py-1.5 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary";
-
 export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps) {
   const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
@@ -64,11 +72,15 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<SprintFormValues>({
     resolver: zodResolver(sprintFormSchema),
     defaultValues: EMPTY_FORM,
   });
+
+  const status = watch("status");
 
   function openCreate() {
     setEditing(null);
@@ -125,7 +137,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
       );
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        alert(
+        toast.error(
           res.status === 401
             ? "Please sign in to manage sprints."
             : typeof body?.error === "string"
@@ -137,7 +149,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
       closeForm();
       router.refresh();
     } catch {
-      alert("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -148,13 +160,15 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-muted-foreground">Sprints</h3>
         {canEdit && !formOpen && (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="xs"
+            className="h-auto p-0 text-xs"
             onClick={openCreate}
-            className="text-xs font-medium text-primary hover:underline"
           >
             + New Sprint
-          </button>
+          </Button>
         )}
       </div>
 
@@ -169,14 +183,14 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
             {editing ? `Edit "${editing.name}"` : "New Sprint"}
           </p>
           <div>
-            <label htmlFor="sprint-name" className="mb-1 block text-xs text-muted-foreground">
+            <Label htmlFor="sprint-name" className="mb-1 block text-xs text-muted-foreground">
               Name
-            </label>
-            <input
+            </Label>
+            <Input
               id="sprint-name"
               type="text"
               placeholder="Sprint 2 — Polish"
-              className={inputClass}
+              className="h-8 text-sm"
               {...register("name")}
             />
             {errors.name && (
@@ -185,60 +199,70 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor="sprint-status" className="mb-1 block text-xs text-muted-foreground">
+              <Label htmlFor="sprint-status" className="mb-1 block text-xs text-muted-foreground">
                 Status
-              </label>
-              <select id="sprint-status" className={inputClass} {...register("status")}>
-                {SPRINT_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s.replace(/_/g, " ").toLowerCase()}
-                  </option>
-                ))}
-              </select>
+              </Label>
+              <Select
+                value={status}
+                onValueChange={(v) => setValue("status", v as SprintFormValues["status"])}
+              >
+                <SelectTrigger id="sprint-status" size="sm" className="w-full text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SPRINT_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s.replace(/_/g, " ").toLowerCase()}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <label htmlFor="sprint-goal" className="mb-1 block text-xs text-muted-foreground">
+              <Label htmlFor="sprint-goal" className="mb-1 block text-xs text-muted-foreground">
                 Goal (optional)
-              </label>
-              <input
+              </Label>
+              <Input
                 id="sprint-goal"
                 type="text"
                 placeholder="Sprint goal"
-                className={inputClass}
+                className="h-8 text-sm"
                 {...register("goal")}
               />
             </div>
             <div>
-              <label htmlFor="sprint-start" className="mb-1 block text-xs text-muted-foreground">
+              <Label htmlFor="sprint-start" className="mb-1 block text-xs text-muted-foreground">
                 Start date
-              </label>
-              <input id="sprint-start" type="date" className={inputClass} {...register("startDate")} />
+              </Label>
+              <Input
+                id="sprint-start"
+                type="date"
+                className="h-8 text-sm [color-scheme:dark]"
+                {...register("startDate")}
+              />
             </div>
             <div>
-              <label htmlFor="sprint-end" className="mb-1 block text-xs text-muted-foreground">
+              <Label htmlFor="sprint-end" className="mb-1 block text-xs text-muted-foreground">
                 End date
-              </label>
-              <input id="sprint-end" type="date" className={inputClass} {...register("endDate")} />
+              </Label>
+              <Input
+                id="sprint-end"
+                type="date"
+                className="h-8 text-sm [color-scheme:dark]"
+                {...register("endDate")}
+              />
               {errors.endDate && (
                 <p className="mt-1 text-xs text-danger">{errors.endDate.message}</p>
               )}
             </div>
           </div>
           <div className="flex gap-2 pt-1">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-            >
+            <Button type="submit" size="sm" disabled={isSubmitting}>
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Sprint"}
-            </button>
-            <button
-              type="button"
-              onClick={closeForm}
-              className="rounded-md border px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={closeForm}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
