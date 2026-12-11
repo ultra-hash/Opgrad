@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { redirect } from "next/navigation";
 import { FolderIcon, LockIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -20,6 +21,9 @@ import { DeleteButton } from "@/components/delete-button";
 export default async function Home() {
   // Private projects are only visible to their members and site admins
   const user = await getCurrentUser();
+  if (!user) {
+    redirect(`/login?next=/dashboard`);
+  }
   const visible = visibleProjectFilter(user);
 
   const projects = await prisma.project.findMany({
