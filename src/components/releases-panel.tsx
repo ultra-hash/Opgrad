@@ -202,7 +202,7 @@ export function ReleasesPanel({
         <button
           type="button"
           onClick={startCreate}
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           + New Release
         </button>
@@ -211,7 +211,7 @@ export function ReleasesPanel({
       {canEdit && showForm && (
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="space-y-3 rounded-lg border bg-card p-4"
+          className="space-y-3 rounded-xl border bg-card p-4"
           data-testid="release-form"
         >
           <h3 className="text-sm font-semibold">
@@ -254,14 +254,14 @@ export function ReleasesPanel({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Release"}
             </button>
             <button
               type="button"
               onClick={cancel}
-              className="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               Cancel
             </button>
@@ -281,7 +281,7 @@ export function ReleasesPanel({
           {releases.map((release) => (
             <li
               key={release.id}
-              className="flex items-center gap-3 rounded-lg border bg-card p-3"
+              className="flex items-center gap-3 rounded-xl border bg-card p-3"
               data-testid={`release-${release.name}`}
               data-status={release.status}
             >

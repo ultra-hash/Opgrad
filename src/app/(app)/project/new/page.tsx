@@ -15,21 +15,21 @@ export default async function NewProjectPage() {
   }
   // Only site admins may create projects
   if (user.role !== "ADMIN") {
-    redirect("/");
+    redirect("/dashboard");
   }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
       <Link
-        href="/"
+        href="/dashboard"
         className="text-sm text-muted-foreground hover:text-foreground"
       >
         ← Back to Projects
       </Link>
 
       <div className="mt-4 mb-8">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
           Create New Project
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">

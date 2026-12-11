@@ -61,7 +61,7 @@ export default async function ReleasesPage({ params }: PageProps) {
       </Link>
 
       <div className="mt-4 mb-6">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Releases</h1>
+        <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">Releases</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Create releases up front, then tag issues with them. Click a release
           to see its tasks.

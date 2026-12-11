@@ -32,7 +32,7 @@ interface SubtaskNode {
 
 function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?: number }) {
   return (
-    <ul className={depth === 0 ? "divide-y rounded-lg border" : undefined}>
+    <ul className={depth === 0 ? "divide-y rounded-xl border" : undefined}>
       {nodes.map((node) => (
         <li key={node.id}>
           <div className="flex items-stretch">
@@ -222,7 +222,7 @@ export default async function IssuePage({ params }: PageProps) {
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">Projects</Link>
+        <Link href="/dashboard" className="hover:text-foreground">Projects</Link>
         <span>/</span>
         <Link href={`/project/${issue.project.key}`} className="hover:text-foreground">
           {issue.project.name}
@@ -239,7 +239,7 @@ export default async function IssuePage({ params }: PageProps) {
             <TypeIcon type={issue.type} />
             <span className="font-mono text-xs text-muted-foreground">{issue.displayId}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">{issue.title}</h1>
+          <h1 className="text-2xl font-bold tracking-[-0.03em]">{issue.title}</h1>
 
           {/* Parent issue */}
           {issue.parentIssue && (
@@ -265,7 +265,7 @@ export default async function IssuePage({ params }: PageProps) {
           <section className="mt-6">
             <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Description</h2>
             {issue.description ? (
-              <div className="whitespace-pre-wrap rounded-lg border bg-card p-4 text-sm leading-relaxed">
+              <div className="whitespace-pre-wrap rounded-xl border bg-card p-4 text-sm leading-relaxed">
                 {issue.description}
               </div>
             ) : (
@@ -293,7 +293,7 @@ export default async function IssuePage({ params }: PageProps) {
 
         {/* Sidebar */}
         <aside className="space-y-4">
-          <div className="rounded-lg border bg-card p-4">
+          <div className="rounded-xl border bg-card p-4">
             <h3 className="mb-1 text-sm font-semibold">Details</h3>
             <div className="divide-y">
               <DetailRow label="Status">
@@ -371,7 +371,7 @@ export default async function IssuePage({ params }: PageProps) {
           />
 
           {/* Danger zone */}
-          <div className="rounded-lg border border-red-200 p-4 dark:border-red-900/40">
+          <div className="rounded-xl border border-red-200 p-4 dark:border-red-900/40">
             <h3 className="mb-2 text-sm font-semibold text-red-600 dark:text-red-400">
               Danger Zone
             </h3>
@@ -380,7 +380,7 @@ export default async function IssuePage({ params }: PageProps) {
               confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
               label="Delete Issue"
               successRedirect={`/project/${issue.project.key}`}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               Delete Issue

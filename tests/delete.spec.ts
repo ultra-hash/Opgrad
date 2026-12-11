@@ -120,8 +120,8 @@ test.describe("Delete Project", () => {
     await page.goto(`/project/${project.key}`);
     await page.getByRole("button", { name: /Delete Project/i }).click();
 
-    // Redirected home, project gone
-    await expect(page).toHaveURL("/");
+    // Redirected to dashboard, project gone
+    await expect(page).toHaveURL("/dashboard");
     await expect(page.getByRole("heading", { name })).toHaveCount(0);
 
     const projects = await (await request.get("/api/projects")).json();
@@ -135,7 +135,7 @@ test.describe("Delete Project", () => {
     const name = `Card Delete ${Date.now()}`;
     const project = await createTestProject(request, name);
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     const card = page.locator("div.group", { has: page.getByRole("heading", { name }) });
     await card.getByRole("button", { name: `Delete ${name}` }).click();
 
@@ -153,7 +153,7 @@ test.describe("Delete Project", () => {
     const name = `Nav Check ${Date.now()}`;
     const project = await createTestProject(request, name);
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(`/project/${project.key}`);
 

@@ -87,7 +87,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
       </Link>
 
       <div className="mt-4 mb-8">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
           Project Settings
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -98,7 +98,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
 
       <div className="space-y-6">
         {/* General */}
-        <section className="rounded-lg border bg-card p-6">
+        <section className="rounded-xl border bg-card p-6">
           <h2 className="mb-4 text-lg font-semibold">General</h2>
           <ProjectSettingsForm
             projectId={project.id}
@@ -112,7 +112,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
         </section>
 
         {/* Groups */}
-        <section className="rounded-lg border bg-card p-6">
+        <section className="rounded-xl border bg-card p-6">
           <h2 className="mb-1 text-lg font-semibold">Groups</h2>
           <p className="mb-4 text-sm text-muted-foreground">
             Every project has a default group. Group membership is managed
@@ -135,7 +135,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
         </section>
 
         {/* Repositories */}
-        <section className="rounded-lg border bg-card p-6">
+        <section className="rounded-xl border bg-card p-6">
           <h2 className="mb-1 text-lg font-semibold">Repositories</h2>
           <p className="mb-4 text-sm text-muted-foreground">
             Source code repositories for this project. A repository can belong

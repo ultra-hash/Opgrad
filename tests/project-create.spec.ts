@@ -65,7 +65,7 @@ test.describe("Project creation permissions", () => {
   }) => {
     // Admin sees the button
     await uiLogin(page);
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(
       page.getByRole("link", { name: /New Project/i })
     ).toBeVisible();
@@ -77,7 +77,7 @@ test.describe("Project creation permissions", () => {
     try {
       const memberPage = await ctx.newPage();
       await uiLogin(memberPage, email);
-      await memberPage.goto("/");
+      await memberPage.goto("/dashboard");
       await expect(
         memberPage.getByRole("link", { name: /New Project/i })
       ).toHaveCount(0);
@@ -98,7 +98,7 @@ test.describe("Project creation permissions", () => {
       const memberPage = await ctx.newPage();
       await uiLogin(memberPage, email);
       await memberPage.goto("/project/new");
-      await expect(memberPage).toHaveURL("/");
+      await expect(memberPage).toHaveURL("/dashboard");
     } finally {
       await ctx.close();
       await deleteUserByEmail(email);

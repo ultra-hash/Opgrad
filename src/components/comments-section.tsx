@@ -101,7 +101,7 @@ function CommentItem({
           {comment.user.name[0]}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="rounded-lg border bg-card p-3">
+          <div className="rounded-xl border bg-card p-3">
             <div className="mb-1 flex items-center gap-2 text-xs">
               <span className="font-medium">{comment.user.name}</span>
               <span className="text-muted-foreground">
@@ -149,7 +149,7 @@ function CommentItem({
                 <button
                   type="submit"
                   disabled={isSubmitting || !replyBody.trim()}
-                  className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+                  className="rounded-full bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
                 >
                   {isSubmitting ? "Replying…" : "Reply"}
                 </button>
@@ -264,7 +264,7 @@ export function CommentsSection({
             <button
               type="submit"
               disabled={isSubmitting || !body.trim()}
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isSubmitting ? "Posting…" : "Comment"}
             </button>

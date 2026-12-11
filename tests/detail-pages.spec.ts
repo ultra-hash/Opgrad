@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Project Detail Page", () => {
   test("should navigate from home project card to project page", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     // Click the seeded demo project card (stable data, unlike freshly created projects)
     await page.getByRole("link", { name: "Opgrad Demo" }).click();
     await expect(page).toHaveURL("/project/DEMO");
@@ -23,7 +23,7 @@ test.describe("Project Detail Page", () => {
 
 test.describe("Issue Detail Page", () => {
   test("should navigate from home issues table to issue page", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     // Click a link to the seeded DEMO-1 issue (stable data — ephemeral test
     // issues created/deleted by other specs also match /issue/DEMO-*)
     await page.locator('a[href="/issue/DEMO-1"]').first().click();

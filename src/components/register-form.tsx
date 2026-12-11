@@ -46,7 +46,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4 rounded-lg border bg-card p-6"
+      className="space-y-4 rounded-xl border bg-card p-6 shadow-xl shadow-black/20"
       noValidate
     >
       <div>
@@ -118,7 +118,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+        className="w-full rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
       >
         {isSubmitting ? "Creating account…" : "Create account"}
       </button>
@@ -126,7 +126,7 @@ export function RegisterForm({ nextPath }: { nextPath: string }) {
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
-          href={`/login${nextPath !== "/" ? `?next=${encodeURIComponent(nextPath)}` : ""}`}
+          href={`/login${nextPath !== "/dashboard" ? `?next=${encodeURIComponent(nextPath)}` : ""}`}
           className="font-medium text-primary hover:underline"
         >
           Sign in

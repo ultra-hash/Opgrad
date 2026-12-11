@@ -176,7 +176,7 @@ export function RepositoriesPanel({
         <button
           type="button"
           onClick={() => setShowForm(true)}
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
           + New Repository
         </button>
@@ -185,7 +185,7 @@ export function RepositoriesPanel({
       {canManage && showForm && (
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="space-y-3 rounded-lg border bg-card p-4"
+          className="space-y-3 rounded-xl border bg-card p-4"
           data-testid="repository-form"
         >
           <h3 className="text-sm font-semibold">New Repository</h3>
@@ -256,14 +256,14 @@ export function RepositoriesPanel({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : "Add Repository"}
             </button>
             <button
               type="button"
               onClick={cancel}
-              className="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               Cancel
             </button>
@@ -291,7 +291,7 @@ export function RepositoriesPanel({
             type="button"
             disabled={!linkTarget || busy}
             onClick={() => linkExisting(linkTarget)}
-            className="rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
+            className="rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
           >
             Link
           </button>
@@ -310,7 +310,7 @@ export function RepositoriesPanel({
           {repositories.map((repo) => (
             <li
               key={repo.id}
-              className="flex items-center gap-3 rounded-lg border bg-card p-3"
+              className="flex items-center gap-3 rounded-xl border bg-card p-3"
               data-testid={`repository-${repo.name}`}
             >
               <div className="min-w-0 flex-1">

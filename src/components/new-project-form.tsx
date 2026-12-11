@@ -43,9 +43,9 @@ export function NewProjectForm() {
         return;
       }
 
-      // Project detail page doesn't exist yet — go home where the new
-      // project appears first (sorted by updatedAt desc).
-      router.push("/");
+      // Project detail page doesn't exist yet — go to the dashboard
+      // where the new project appears first (sorted by updatedAt desc).
+      router.push("/dashboard");
     } catch {
       setServerError("Network error. Please try again.");
     }
@@ -54,7 +54,7 @@ export function NewProjectForm() {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-6 rounded-lg border bg-card p-6"
+      className="space-y-6 rounded-xl border bg-card p-6"
       noValidate
     >
       {serverError && (
@@ -163,7 +163,7 @@ export function NewProjectForm() {
       {/* Actions */}
       <div className="flex items-center justify-end gap-3 border-t pt-4">
         <Link
-          href="/"
+          href="/dashboard"
           className="rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           Cancel
@@ -171,7 +171,7 @@ export function NewProjectForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+          className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {isSubmitting ? "Creating…" : "Create Project"}
         </button>

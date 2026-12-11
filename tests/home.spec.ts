@@ -3,7 +3,7 @@ import { uiLogin } from './helpers';
 
 test.describe('Home Page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/dashboard');
   });
 
   test('should display the Opgrad branding', async ({ page }) => {
@@ -16,7 +16,7 @@ test.describe('Home Page', () => {
     await expect(button).toHaveCount(0);
 
     await uiLogin(page);
-    await page.goto('/');
+    await page.goto('/dashboard');
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute('href', '/project/new');
   });

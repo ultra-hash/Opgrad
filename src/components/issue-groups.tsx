@@ -37,7 +37,7 @@ export function IssueGroups({
         <section
           key={group.key}
           data-testid={`issue-group-${group.key}`}
-          className="overflow-x-auto rounded-lg border"
+          className="overflow-x-auto rounded-xl border"
         >
           <header className="flex items-center gap-2 border-b bg-muted/50 px-4 py-2.5">
             <h3 className="text-sm font-semibold">{group.title}</h3>

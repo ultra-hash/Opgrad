@@ -29,7 +29,7 @@ test.describe("New Project Page", () => {
   });
 
   test("home page New Project link navigates here", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.getByRole("link", { name: /New Project/i }).click();
     await expect(page).toHaveURL("/project/new");
     await expect(
@@ -46,7 +46,7 @@ test.describe("New Project Page", () => {
       .fill("Created by Playwright e2e test");
     await page.getByRole("button", { name: /Create Project/i }).click();
 
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/dashboard");
     await expect(
       page.getByRole("heading", { name: `E2E Test ${key}` })
     ).toBeVisible();

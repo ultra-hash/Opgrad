@@ -50,7 +50,7 @@ test.describe("Authentication", () => {
       await page.getByLabel(/Password/i).fill(DEMO_PASSWORD);
       await page.getByRole("button", { name: /Create account/i }).click();
 
-      await expect(page).toHaveURL("/");
+      await expect(page).toHaveURL("/dashboard");
       await expect(page.getByTestId("current-user")).toHaveText("E2E Tester");
     } finally {
       await deleteUserByEmail(email);

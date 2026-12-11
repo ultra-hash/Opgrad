@@ -46,7 +46,7 @@ export function ActivityFeed({ entries }: ActivityFeedProps) {
   const paginated = count > PAGE_SIZE;
 
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-xl border bg-card p-4">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

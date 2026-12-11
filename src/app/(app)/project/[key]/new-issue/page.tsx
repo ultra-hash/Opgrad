@@ -63,7 +63,7 @@ export default async function NewIssuePage({ params }: PageProps) {
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">Projects</Link>
+        <Link href="/dashboard" className="hover:text-foreground">Projects</Link>
         <span>/</span>
         <Link href={`/project/${project.key}`} className="hover:text-foreground">
           {project.name}
@@ -73,7 +73,7 @@ export default async function NewIssuePage({ params }: PageProps) {
       </div>
 
       <div className="mt-4 mb-8">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
           Create New Issue
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">

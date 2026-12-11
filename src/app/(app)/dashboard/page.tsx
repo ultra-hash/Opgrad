@@ -45,7 +45,7 @@ export default async function Home() {
 
   function ProjectCard({ project }: { project: (typeof projects)[0] }) {
     return (
-      <div className="group relative rounded-lg border bg-card p-5 transition-all hover:border-primary/50 hover:shadow-md">
+      <div className="group relative rounded-xl border bg-card p-5 transition-all hover:border-primary/50 hover:shadow-md">
         {/* Stretched link: keeps whole-card navigation without nesting a button inside <a> */}
         <Link
           href={`/project/${project.key}`}
@@ -133,9 +133,9 @@ export default async function Home() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Hero */}
       <div className="mb-10 text-center sm:text-left">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
           Welcome to{" "}
-          <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">
             Opgrad
           </span>
         </h1>
@@ -152,7 +152,7 @@ export default async function Home() {
           {user?.role === "ADMIN" && (
             <Link
               href="/project/new"
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               + New Project
             </Link>
@@ -160,7 +160,7 @@ export default async function Home() {
         </div>
 
         {projects.length === 0 ? (
-          <div className="rounded-lg border-2 border-dashed p-12 text-center">
+          <div className="rounded-xl border-2 border-dashed p-12 text-center">
             <p className="text-lg text-muted-foreground">
               {user?.role === "ADMIN"
                 ? "No projects yet. Create your first project to get started!"
@@ -169,7 +169,7 @@ export default async function Home() {
             {user?.role === "ADMIN" && (
               <Link
                 href="/project/new"
-                className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                className="mt-4 inline-block rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground"
               >
                 Create Project
               </Link>
@@ -190,7 +190,7 @@ export default async function Home() {
         {recentIssues.length === 0 ? (
           <p className="text-sm text-muted-foreground">No issues created yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-xl border">
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr>

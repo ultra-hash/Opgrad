@@ -144,7 +144,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
   });
 
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-xl border bg-card p-4">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-muted-foreground">Sprints</h3>
         {canEdit && !formOpen && (
@@ -228,14 +228,14 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+              className="rounded-full bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Sprint"}
             </button>
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+              className="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
             >
               Cancel
             </button>

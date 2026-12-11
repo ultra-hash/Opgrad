@@ -187,7 +187,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
-      <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+      <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">
         ← Projects
       </Link>
 
@@ -200,7 +200,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             <Folder className="h-9 w-9 text-muted-foreground" aria-hidden />
           )}
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
               {project.name}
             </h1>
             <span className="inline-flex items-center gap-1.5 font-mono text-sm text-muted-foreground">
@@ -226,14 +226,14 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           <div className="ml-auto flex items-center gap-2">
             <Link
               href={`/project/${project.key}/releases`}
-              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               <Rocket className="h-3.5 w-3.5" aria-hidden />
               Releases
             </Link>
             <Link
               href={`/project/${project.key}/settings`}
-              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
             >
               <Settings className="h-3.5 w-3.5" aria-hidden />
               Settings
@@ -242,8 +242,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               endpoint={`/api/projects/${project.id}`}
               confirmMessage={`Delete project "${project.name}" (${project.key})?\n\nThis permanently deletes the project and all of its ${project._count.issues} issues, sprints, and boards. This cannot be undone.`}
               label="Delete Project"
-              successRedirect="/"
-              className="inline-flex items-center gap-1.5 rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
+              successRedirect="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20"
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               Delete Project
@@ -303,13 +303,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             </div>
             <Link
               href={`/project/${project.key}/new-issue`}
-              className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              className="rounded-full bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               + New Issue
             </Link>
           </div>
           {issues.length === 0 ? (
-            <div className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
+            <div className="rounded-xl border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
               No issues in this project yet.{" "}
               <Link
                 href={`/project/${project.key}/new-issue`}
@@ -326,7 +326,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           ) : view === "sprints" ? (
             <IssueGroups groups={sprintGroups} canEdit={!!currentUser} />
           ) : (
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-xl border">
               <table className="w-full text-sm">
                 <thead className="bg-muted/50">
                   <tr>
@@ -407,7 +407,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
         {/* Sidebar */}
         <aside className="space-y-6">
           {/* Lead */}
-          <div className="rounded-lg border bg-card p-4">
+          <div className="rounded-xl border bg-card p-4">
             <h3 className="mb-2 text-sm font-semibold text-muted-foreground">Project Lead</h3>
             {project.lead ? (
               <div className="flex items-center gap-2">
@@ -425,7 +425,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
           </div>
 
           {/* Members — sourced from the project's default group */}
-          <div className="rounded-lg border bg-card p-4">
+          <div className="rounded-xl border bg-card p-4">
             <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
               Members ({defaultGroupMembers.length})
             </h3>

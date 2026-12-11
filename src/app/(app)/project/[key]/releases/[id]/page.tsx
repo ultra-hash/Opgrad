@@ -55,7 +55,7 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-foreground">Projects</Link>
+        <Link href="/dashboard" className="hover:text-foreground">Projects</Link>
         <span>/</span>
         <Link href={`/project/${release.project.key}`} className="hover:text-foreground">
           {release.project.name}
@@ -70,7 +70,7 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
 
       <div className="mt-4 mb-8">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-[-0.03em] sm:text-3xl">
             {release.name}
           </h1>
           <span
@@ -100,11 +100,11 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
       </div>
 
       {release.issues.length === 0 ? (
-        <div className="rounded-lg border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-xl border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
           No issues tagged with {release.name} yet.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto rounded-xl border">
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>

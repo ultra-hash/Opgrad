@@ -107,7 +107,7 @@ export function IssueTree({ nodes, canEdit }: IssueTreeProps) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   return (
-    <div className="overflow-x-auto rounded-lg border py-2" data-testid="issue-tree">
+    <div className="overflow-x-auto rounded-xl border py-2" data-testid="issue-tree">
       {nodes.map((node) => (
         <TreeRow
           key={node.id}
