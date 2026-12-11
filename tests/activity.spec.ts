@@ -53,6 +53,16 @@ test.describe("Issue activity pagination", () => {
     await expect(page.getByTestId("activity-show-less")).toHaveCount(0);
     await expect(page.getByTestId("activity-show-more")).toContainText("(2)");
 
+    // The whole card collapses/expands via its header
+    const toggle = page.getByTestId("activity-toggle");
+    await expect(toggle).toContainText("Activity");
+    await expect(toggle).toContainText("(12)");
+    await toggle.click();
+    await expect(entries).toHaveCount(0);
+    await expect(page.getByText("Activity", { exact: false }).first()).toBeVisible();
+    await toggle.click();
+    await expect(entries).toHaveCount(10);
+
     // Cleanup
     const del = await request.delete(`/api/issues/${issue.displayId}`);
     expect(del.ok()).toBeTruthy();
@@ -76,6 +86,12 @@ test.describe("Issue activity pagination", () => {
     await expect(page.getByText("Activity", { exact: true })).toBeVisible();
     await expect(page.getByTestId("activity-empty")).toBeVisible();
     await expect(page.getByTestId("activity-entry")).toHaveCount(0);
+
+    // The card header still toggles the section
+    await page.getByTestId("activity-toggle").click();
+    await expect(page.getByTestId("activity-empty")).toHaveCount(0);
+    await page.getByTestId("activity-toggle").click();
+    await expect(page.getByTestId("activity-empty")).toBeVisible();
 
     // Cleanup
     const del = await request.delete(`/api/issues/${issue.displayId}`);
