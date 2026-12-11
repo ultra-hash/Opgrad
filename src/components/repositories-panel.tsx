@@ -335,7 +335,7 @@ export function RepositoriesPanel({
                   href={repo.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-medium hover:text-primary"
+                  className="inline-block max-w-full truncate align-bottom text-sm font-medium hover:text-primary"
                 >
                   {repo.name}
                 </a>

@@ -108,41 +108,41 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
-                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.id}`}>ID</th>
-                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.type}`}>Type</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Title</th>
-                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.priority}`}>Priority</th>
-                <th className={`px-4 py-3 text-left font-medium text-muted-foreground ${LIST_WIDTHS.status}`}>Status</th>
-                <th className={`hidden px-4 py-3 text-left font-medium text-muted-foreground md:table-cell ${LIST_WIDTHS.assignee}`}>Assignee</th>
+                <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.id}`}>ID</th>
+                <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.type}`}>Type</th>
+                <th className="px-4 py-2.5 text-left font-medium text-muted-foreground">Title</th>
+                <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.priority}`}>Priority</th>
+                <th className={`hidden px-4 py-2.5 text-left font-medium text-muted-foreground md:table-cell ${LIST_WIDTHS.assignee}`}>Assignee</th>
+                <th className={`px-4 py-2.5 text-left font-medium text-muted-foreground ${LIST_WIDTHS.status}`}>Status</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {release.issues.map((issue) => (
                 <tr key={issue.id} className="hover:bg-muted/30">
-                  <td className={`px-4 py-3 font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
+                  <td className={`px-4 py-2.5 font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
                     <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
                       {issue.displayId}
                     </Link>
                   </td>
-                  <td className={`px-4 py-3 ${LIST_WIDTHS.type}`}>
+                  <td className={`px-4 py-2.5 ${LIST_WIDTHS.type}`}>
                     <TypeIcon type={issue.type} />
                   </td>
-                  <td className="px-4 py-3 font-medium">
+                  <td className="px-4 py-2.5 font-medium">
                     <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
                       {issue.title}
                     </Link>
                   </td>
-                  <td className={`px-4 py-3 ${LIST_WIDTHS.priority}`}>
+                  <td className={`px-4 py-2.5 ${LIST_WIDTHS.priority}`}>
                     <div className="flex items-center gap-1.5">
                       <PriorityDot priority={issue.priority} />
                       <span className="truncate text-xs">{issue.priority}</span>
                     </div>
                   </td>
-                  <td className={`px-4 py-3 ${LIST_WIDTHS.status}`}>
-                    <StatusBadge status={issue.status} />
-                  </td>
-                  <td className={`hidden px-4 py-3 md:table-cell ${LIST_WIDTHS.assignee}`}>
+                  <td className={`hidden px-4 py-2.5 md:table-cell ${LIST_WIDTHS.assignee}`}>
                     <AssigneeChip name={issue.assignee?.name ?? null} />
+                  </td>
+                  <td className={`px-4 py-2.5 ${LIST_WIDTHS.status}`}>
+                    <StatusBadge status={issue.status} />
                   </td>
                 </tr>
               ))}

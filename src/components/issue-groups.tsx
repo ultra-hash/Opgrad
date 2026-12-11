@@ -84,15 +84,15 @@ export function IssueGroups({
                         <span className="text-xs">{issue.priority}</span>
                       </div>
                     </td>
+                    <td className={`hidden ${LIST_WIDTHS.assignee} px-4 py-2.5 md:table-cell`}>
+                      <AssigneeChip name={issue.assigneeName} />
+                    </td>
                     <td className={`${LIST_WIDTHS.status} px-4 py-2.5`}>
                       <StatusSelect
                         displayId={issue.displayId}
                         status={issue.status}
                         canEdit={canEdit}
                       />
-                    </td>
-                    <td className={`hidden ${LIST_WIDTHS.assignee} px-4 py-2.5 md:table-cell`}>
-                      <AssigneeChip name={issue.assigneeName} />
                     </td>
                   </tr>
                 ))}

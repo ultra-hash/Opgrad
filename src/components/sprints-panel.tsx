@@ -274,9 +274,9 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
           {sprints.map((sprint) => (
             <li key={sprint.id} className="text-sm" data-testid={`sprint-${sprint.name}`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{sprint.name}</span>
-                <span className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate font-medium">{sprint.name}</span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="whitespace-nowrap text-xs text-muted-foreground">
                     {sprint.issueCount} issues
                   </span>
                   {canEdit && (
