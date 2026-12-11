@@ -28,9 +28,12 @@ test.describe("Authentication", () => {
     await uiLogin(page);
     await expect(page.getByTestId("current-user")).toHaveText("Admin User");
 
-    // Sign out from the header
+    // Sign out from the header; lands on the marketing page, where the
+    // header (banner) is scoped so the footer's Sign in link doesn't collide.
     await page.getByRole("button", { name: /Sign out/i }).click();
-    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(
+      page.getByRole("banner").getByRole("link", { name: "Sign in" })
+    ).toBeVisible();
   });
 
   test("wrong password shows an error", async ({ page }) => {
