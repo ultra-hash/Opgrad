@@ -11,7 +11,7 @@ async function getDemoProjectId(request: APIRequestContext): Promise<string> {
 }
 
 test.describe("Issue activity pagination", () => {
-  test("shows 10 entries by default and reveals the rest via Show more", async ({
+  test("starts collapsed and reveals 10 entries with Show more for the rest", async ({
     page,
     request,
   }) => {
@@ -34,7 +34,18 @@ test.describe("Issue activity pagination", () => {
 
     await page.goto(`/issue/${issue.displayId}`);
 
+    // The card starts collapsed, showing only the header with the count
+    const toggle = page.getByTestId("activity-toggle");
     const entries = page.getByTestId("activity-entry");
+    await expect(entries).toHaveCount(0);
+    await expect(toggle).toContainText("Activity");
+    await expect(toggle).toContainText("(12)");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    // Expand the card
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
     await expect(entries).toHaveCount(10);
 
     const showMore = page.getByTestId("activity-show-more");
@@ -54,9 +65,6 @@ test.describe("Issue activity pagination", () => {
     await expect(page.getByTestId("activity-show-more")).toContainText("(2)");
 
     // The whole card collapses/expands via its header
-    const toggle = page.getByTestId("activity-toggle");
-    await expect(toggle).toContainText("Activity");
-    await expect(toggle).toContainText("(12)");
     await toggle.click();
     await expect(entries).toHaveCount(0);
     await expect(page.getByText("Activity", { exact: false }).first()).toBeVisible();
@@ -83,15 +91,16 @@ test.describe("Issue activity pagination", () => {
 
     await page.goto(`/issue/${issue.displayId}`);
 
+    // The card header is always visible, but the section starts collapsed
     await expect(page.getByText("Activity", { exact: true })).toBeVisible();
-    await expect(page.getByTestId("activity-empty")).toBeVisible();
+    await expect(page.getByTestId("activity-empty")).toHaveCount(0);
     await expect(page.getByTestId("activity-entry")).toHaveCount(0);
 
-    // The card header still toggles the section
-    await page.getByTestId("activity-toggle").click();
-    await expect(page.getByTestId("activity-empty")).toHaveCount(0);
+    // Expanding reveals the empty state; collapsing hides it again
     await page.getByTestId("activity-toggle").click();
     await expect(page.getByTestId("activity-empty")).toBeVisible();
+    await page.getByTestId("activity-toggle").click();
+    await expect(page.getByTestId("activity-empty")).toHaveCount(0);
 
     // Cleanup
     const del = await request.delete(`/api/issues/${issue.displayId}`);

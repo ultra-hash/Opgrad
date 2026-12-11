@@ -117,6 +117,8 @@ test.describe("Assignee Updates", () => {
       await select.selectOption({ label: "Dev User" });
       await expect(select).not.toHaveValue("");
 
+      // Activity card is collapsed by default — expand it first
+      await page.getByTestId("activity-toggle").click();
       await expect(page.getByTestId("activity-entry").first()).toContainText(
         "Assignee"
       );

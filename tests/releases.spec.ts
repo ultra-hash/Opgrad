@@ -192,6 +192,7 @@ test.describe("Releases", () => {
     await select.selectOption({ label: "v1.1" });
     expect(v11Option).toBeTruthy();
 
+    await page.getByTestId("activity-toggle").click();
     await expect(page.getByTestId("activity-entry").filter({ hasText: "v1.1" }).first()).toBeVisible();
 
     // Value persists after reload

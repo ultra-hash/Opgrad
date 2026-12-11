@@ -98,7 +98,9 @@ test.describe("Status Updates", () => {
       await select.selectOption("DONE");
       await expect(select).toHaveValue("DONE");
 
-      // Activity feed should show the status change
+      // Activity feed (collapsed by default) should show the status change
+      await expect(page.getByTestId("activity-toggle")).toContainText("(1)");
+      await page.getByTestId("activity-toggle").click();
       await expect(page.getByTestId("activity-entry").first()).toContainText(
         "Status"
       );

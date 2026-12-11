@@ -39,7 +39,7 @@ interface ActivityFeedProps {
  * "Show more" / "Show less" controls.
  */
 export function ActivityFeed({ entries }: ActivityFeedProps) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [count, setCount] = useState(PAGE_SIZE);
   const visible = entries.slice(0, count);
   const remaining = entries.length - visible.length;

@@ -370,6 +370,7 @@ test.describe("Repositories", () => {
     const select = page.getByLabel("Repository for DEMO-3");
     await expect(select).toBeVisible();
     await select.selectOption({ label: "opgrad-web · GitHub" });
+    await page.getByTestId("activity-toggle").click();
     await expect(
       page
         .getByTestId("activity-entry")
