@@ -122,10 +122,7 @@ test.describe("Status Updates", () => {
       await uiLogin(page);
       await page.goto("/project/DEMO");
 
-      const row = page.locator("tr", {
-        has: page.getByText(issue.displayId, { exact: true }),
-      });
-      const select = row.getByLabel(`Status for ${issue.displayId}`);
+      const select = page.getByLabel(`Status for ${issue.displayId}`);
       await select.selectOption("IN_REVIEW");
       await expect(select).toHaveValue("IN_REVIEW");
     } finally {

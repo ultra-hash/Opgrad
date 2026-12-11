@@ -1,14 +1,11 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Project Views", () => {
-  test("view toggle offers List, Tree, Release and Sprints", async ({ page }) => {
+  test("view toggle offers List, Release and Sprints", async ({ page }) => {
     await page.goto("/project/DEMO");
     const toggle = page.getByRole("group", { name: "Issue view" });
     await expect(
       toggle.getByRole("link", { name: "List", exact: true })
-    ).toBeVisible();
-    await expect(
-      toggle.getByRole("link", { name: "Tree", exact: true })
     ).toBeVisible();
     await expect(
       toggle.getByRole("link", { name: "Release", exact: true })
@@ -74,6 +71,6 @@ test.describe("Project Views", () => {
 
     await toggle.getByRole("link", { name: "List", exact: true }).click();
     await expect(page).toHaveURL(/\/project\/DEMO$/);
-    await expect(page.getByTestId("issue-tree")).toHaveCount(0);
+    await expect(page.getByTestId("issue-tree")).toBeVisible();
   });
 });

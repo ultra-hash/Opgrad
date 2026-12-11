@@ -49,7 +49,7 @@ test.describe("Issue Tree", () => {
 
     try {
       await uiLogin(page);
-      await page.goto(`/project/DEMO?view=tree`);
+      await page.goto(`/project/DEMO`);
 
       const tree = page.getByTestId("issue-tree");
       await expect(tree).toBeVisible();
@@ -88,16 +88,10 @@ test.describe("Issue Tree", () => {
     }
   });
 
-  test("list/tree switch toggles the view", async ({ page }) => {
+  test("list view renders issues as a tree by default", async ({ page }) => {
     await page.goto("/project/DEMO");
-    await expect(page.getByTestId("issue-tree")).toHaveCount(0);
-
-    await page.getByRole("link", { name: "Tree", exact: true }).click();
-    await expect(page).toHaveURL("/project/DEMO?view=tree");
     await expect(page.getByTestId("issue-tree")).toBeVisible();
-
-    await page.getByRole("link", { name: "List", exact: true }).click();
-    await expect(page.getByTestId("issue-tree")).toHaveCount(0);
+    await expect(page.getByTestId("tree-row-DEMO-1")).toBeVisible();
   });
 
   test("issue page shows nested sub-tasks at any depth", async ({

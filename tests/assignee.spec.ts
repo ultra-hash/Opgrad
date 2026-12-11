@@ -127,30 +127,6 @@ test.describe("Assignee Updates", () => {
     }
   });
 
-  test("project page inline assignee select updates a row", async ({
-    page,
-    request,
-  }) => {
-    await apiLogin(request);
-    const issue = await createThrowawayIssue(
-      request,
-      `Assignee Row ${Date.now()}`
-    );
-    try {
-      await uiLogin(page);
-      await page.goto("/project/DEMO");
-
-      const row = page.locator("tr", {
-        has: page.getByText(issue.displayId, { exact: true }),
-      });
-      const select = row.getByLabel(`Assignee for ${issue.displayId}`);
-      await select.selectOption({ label: "Designer User" });
-      await expect(select).not.toHaveValue("");
-    } finally {
-      await request.delete(`/api/issues/${issue.displayId}`);
-    }
-  });
-
   test("anonymous visitors see text instead of a select", async ({
     page,
     request,

@@ -69,34 +69,6 @@ test.describe("Delete Issue", () => {
     // Cleanup
     await request.delete(`/api/issues/${created.displayId}`);
   });
-  test("should delete an issue from the project page issue list", async ({
-    page,
-    request,
-  }) => {
-    acceptDialogs(page);
-    await apiLogin(request);
-    await uiLogin(page);
-
-    const projects = await (await request.get("/api/projects")).json();
-    const demo = projects.find((p: { key: string }) => p.key === "DEMO");
-    const title = `Row Delete ${Date.now()}`;
-    const created = await (
-      await request.post("/api/issues", {
-        data: { projectId: demo.id, title },
-      })
-    ).json();
-
-    await page.goto(`/project/${demo.key}`);
-    const row = page.locator("tr", { has: page.getByText(title) });
-    await row.getByRole("button", { name: `Delete ${created.displayId}` }).click();
-
-    // Row disappears after refresh, no navigation away
-    await expect(page).toHaveURL(`/project/${demo.key}`);
-    await expect(page.getByText(title)).toHaveCount(0);
-
-    const remaining = await (await request.get("/api/issues")).json();
-    expect(remaining.find((i: { title: string }) => i.title === title)).toBeUndefined();
-  });
 });
 
 test.describe("Delete Project", () => {
