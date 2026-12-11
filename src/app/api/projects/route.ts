@@ -41,15 +41,14 @@ export async function POST(req: Request) {
       const created = await tx.project.create({
         data: parsed.data,
       });
-      // Every project gets its own default group
+      // Every project gets its own default group. The lead (or the
+      // creator, when no lead was given) starts out as its first member.
       await tx.group.create({
         data: {
           projectId: created.id,
           name: `${created.name} Team`,
           isDefault: true,
-          ...(parsed.data.leadId && {
-            members: { create: { userId: parsed.data.leadId } },
-          }),
+          members: { create: { userId: parsed.data.leadId ?? user.id } },
         },
       });
       return tx.project.findUniqueOrThrow({

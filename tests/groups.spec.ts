@@ -189,6 +189,47 @@ test.describe("Groups", () => {
       }
     });
 
+    test("project page sidebar lists members from the default group", async ({
+      page,
+      request,
+    }) => {
+      await apiLogin(request);
+      const name = `Sidebar ${Date.now()}`;
+      const key = `SB${Date.now() % 100000}`;
+      const project = await createProject(request, name, key);
+      const email = `sidebar-${Date.now()}@test.dev`;
+      const extra = await registerExtraUser("Sidebar Person", email);
+
+      try {
+        const groups = (await (
+          await request.get(`/api/groups?projectId=${project.id}`)
+        ).json()) as { id: string; isDefault: boolean }[];
+        const defaultGroup = groups.find((g) => g.isDefault)!;
+
+        await uiLogin(page);
+        await page.goto(`/project/${key}`);
+        const sidebar = page.locator("aside");
+
+        // The lead (project creator) is auto-added to the default group
+        await expect(sidebar.getByText("Members (1)")).toBeVisible();
+        await expect(sidebar.getByText(`${name} Team`)).toBeVisible();
+        await expect(sidebar.getByText("Admin User")).toBeVisible();
+
+        // Sidebar membership is driven by the group, not project membership
+        const add = await request.post(`/api/groups/${defaultGroup.id}/members`, {
+          data: { userId: extra.id },
+        });
+        expect(add.ok()).toBeTruthy();
+
+        await page.reload();
+        await expect(sidebar.getByText("Members (2)")).toBeVisible();
+        await expect(sidebar.getByText("Sidebar Person")).toBeVisible();
+      } finally {
+        await deleteUserByEmail(email);
+        await request.delete(`/api/projects/${project.id}`);
+      }
+    });
+
     test("anonymous visitors see groups read-only", async ({ page }) => {
       await page.goto("/project/DEMO/settings");
       await expect(page.getByTestId("group-Opgrad Demo Team")).toBeVisible();

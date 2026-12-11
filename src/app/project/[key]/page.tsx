@@ -40,9 +40,15 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     where: { key },
     include: {
       lead: { select: { id: true, name: true, email: true, avatarUrl: true } },
-      members: {
-        include: { user: { select: { id: true, name: true, avatarUrl: true } } },
-        orderBy: { userId: "asc" },
+      // The sidebar lists members from the project's default group
+      groups: {
+        where: { isDefault: true },
+        include: {
+          members: {
+            include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+            orderBy: { userId: "asc" },
+          },
+        },
       },
       sprints: {
         orderBy: { createdAt: "desc" },
@@ -168,6 +174,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       issues: unassignedIssues.map(toGroupedIssue),
     });
   }
+
+  // Sidebar members come from the project's default group
+  const defaultGroupMembers = project.groups[0]?.members ?? [];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -393,22 +402,26 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             )}
           </div>
 
-          {/* Members */}
+          {/* Members — sourced from the project's default group */}
           <div className="rounded-lg border bg-card p-4">
             <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
-              Members ({project.members.length})
+              Members ({defaultGroupMembers.length})
             </h3>
-            {project.members.length === 0 ? (
+            {project.groups[0] && (
+              <p className="mb-2 truncate text-xs text-muted-foreground">
+                {project.groups[0].name}
+              </p>
+            )}
+            {defaultGroupMembers.length === 0 ? (
               <p className="text-sm text-muted-foreground">No members</p>
             ) : (
               <ul className="space-y-2">
-                {project.members.map((m) => (
+                {defaultGroupMembers.map((m) => (
                   <li key={m.userId} className="flex items-center gap-2">
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-medium text-primary">
                       {m.user.name[0]}
                     </span>
                     <span className="text-sm">{m.user.name}</span>
-                    <span className="ml-auto text-xs text-muted-foreground">{m.role}</span>
                   </li>
                 ))}
               </ul>
