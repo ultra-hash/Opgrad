@@ -45,7 +45,7 @@ export default async function Home() {
 
   function ProjectCard({ project }: { project: (typeof projects)[0] }) {
     return (
-      <div className="group relative rounded-xl border bg-card p-5 transition-all hover:border-muted-foreground/30 hover:shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
+      <div className="group relative rounded-xl border bg-card p-5 transition-all hover:border-muted-foreground/30 hover:shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
         {/* Stretched link: keeps whole-card navigation without nesting a button inside <a> */}
         <Link
           href={`/project/${project.key}`}
@@ -149,7 +149,7 @@ export default async function Home() {
           {user?.role === "ADMIN" && (
             <Link
               href="/project/new"
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
             >
               + New Project
             </Link>
@@ -166,7 +166,7 @@ export default async function Home() {
             {user?.role === "ADMIN" && (
               <Link
                 href="/project/new"
-                className="mt-4 inline-block rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
+                className="mt-4 inline-block rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
               >
                 Create Project
               </Link>

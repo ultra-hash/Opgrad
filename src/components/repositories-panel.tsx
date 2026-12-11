@@ -176,7 +176,7 @@ export function RepositoriesPanel({
         <button
           type="button"
           onClick={() => setShowForm(true)}
-          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
+          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
         >
           + New Repository
         </button>
@@ -256,7 +256,7 @@ export function RepositoriesPanel({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : "Add Repository"}
             </button>

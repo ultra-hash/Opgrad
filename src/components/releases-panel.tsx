@@ -214,7 +214,7 @@ export function ReleasesPanel({
         <button
           type="button"
           onClick={startCreate}
-          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
+          className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
         >
           + New Release
         </button>
@@ -266,7 +266,7 @@ export function ReleasesPanel({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Release"}
             </button>

@@ -297,7 +297,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             </div>
             <Link
               href={`/project/${project.key}/new-issue`}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333]"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
             >
               + New Issue
             </Link>

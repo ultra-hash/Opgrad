@@ -163,7 +163,7 @@ export function NewProjectForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
+          className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
         >
           {isSubmitting ? "Creating…" : "Create Project"}
         </button>

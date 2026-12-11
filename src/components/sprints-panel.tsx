@@ -228,7 +228,7 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               {isSubmitting ? "Saving…" : editing ? "Save Changes" : "Create Sprint"}
             </button>

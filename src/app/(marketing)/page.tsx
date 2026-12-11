@@ -62,7 +62,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
+    <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
       <div className="flex items-center justify-between border-b border-border bg-card px-4 py-2.5">
         <span className="font-mono text-[11px] text-muted-foreground">{label}</span>
         {right}
@@ -158,7 +158,7 @@ function MockColumn({
 function BoardMockup() {
   return (
     <div className="relative mx-auto mt-14 max-w-5xl">
-      <div className="reveal overflow-hidden rounded-xl border border-border bg-background shadow-[0_16px_48px_rgba(17,17,17,0.08)]" style={reveal(2)}>
+      <div className="reveal overflow-hidden rounded-xl border border-border bg-background shadow-[0_16px_48px_rgba(0,0,0,0.6)]" style={reveal(2)}>
         {/* Browser chrome */}
         <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
           <span className="flex gap-1.5" aria-hidden>
@@ -524,7 +524,7 @@ export default function LandingPage() {
               style={reveal(1)}
             >
               The open-source way to{" "}
-              <em className="italic">plan, track, and ship</em>
+              <em className="italic text-primary">plan, track, and ship</em>
             </h1>
 
             <p
@@ -539,7 +539,7 @@ export default function LandingPage() {
             <div className="reveal mt-8 flex flex-col items-start justify-center gap-3 sm:flex-row" style={reveal(3)}>
               <Link
                 href="/register"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[#333333] active:scale-[0.98] sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98] sm:w-auto"
               >
                 Get started — it&apos;s free
                 <ArrowRightIcon className="h-4 w-4" aria-hidden />
@@ -660,7 +660,7 @@ export default function LandingPage() {
             ].map(({ icon: Icon, title, body }) => (
               <div
                 key={title}
-                className="rounded-xl border border-border bg-background p-5 transition-shadow hover:shadow-[0_2px_8px_rgba(17,17,17,0.04)]"
+                className="rounded-xl border border-border bg-background p-5 transition-shadow hover:shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
               >
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-foreground">
                   <Icon className="h-4 w-4" weight="fill" aria-hidden />
@@ -709,7 +709,7 @@ export default function LandingPage() {
             </ul>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_2px_8px_rgba(17,17,17,0.04)]">
+          <div className="overflow-hidden rounded-xl border border-border bg-background shadow-[0_2px_8px_rgba(0,0,0,0.45)]">
             <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
               <span className="flex gap-1.5" aria-hidden>
                 <span className="h-2.5 w-2.5 rounded-full bg-border" />
@@ -797,7 +797,7 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href={GITHUB_URL}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[#333333] active:scale-[0.98] sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98] sm:w-auto"
             >
               <GitHubIcon className="h-4 w-4" />
               Star on GitHub
@@ -824,7 +824,7 @@ export default function LandingPage() {
           </p>
           <Link
             href="/register"
-            className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-[#333333] active:scale-[0.98]"
+            className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98]"
           >
             Create your workspace
             <ArrowRightIcon className="h-4 w-4" aria-hidden />

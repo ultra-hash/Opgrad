@@ -149,7 +149,7 @@ function CommentItem({
                 <button
                   type="submit"
                   disabled={isSubmitting || !replyBody.trim()}
-                  className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
+                  className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
                 >
                   {isSubmitting ? "Replying…" : "Reply"}
                 </button>
@@ -264,7 +264,7 @@ export function CommentsSection({
             <button
               type="submit"
               disabled={isSubmitting || !body.trim()}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-[#333333] disabled:opacity-50"
+              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
             >
               {isSubmitting ? "Posting…" : "Comment"}
             </button>
