@@ -177,9 +177,7 @@ export default async function Home() {
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Assignee</th>
                   <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Updated</th>
-                  <th className="px-4 py-3">
-                    <span className="sr-only">Actions</span>
-                  </th>
+                  <th className="px-4 py-3" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody className="divide-y">

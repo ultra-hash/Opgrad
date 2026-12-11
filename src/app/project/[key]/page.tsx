@@ -178,7 +178,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
 
       {/* Header */}
       <div className="mt-4 mb-8">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {project.icon ? (
             <span className="text-4xl">{project.icon}</span>
           ) : (
@@ -240,9 +240,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_280px]">
-        {/* Issues */}
-        <div>
-          <div className="mb-4 flex items-center justify-between">
+        {/* Issues (min-w-0 lets wide tables scroll inside instead of stretching the grid) */}
+        <div className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <h2 className="text-xl font-semibold">Issues</h2>
               {/* View switch */}
@@ -306,9 +306,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Assignee</th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden lg:table-cell">Updated</th>
-                    <th className="px-4 py-3">
-                      <span className="sr-only">Actions</span>
-                    </th>
+                    <th className="px-4 py-3" aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody className="divide-y">

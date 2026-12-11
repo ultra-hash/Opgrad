@@ -13,10 +13,14 @@ async function getDemoProjectId(request: APIRequestContext): Promise<string> {
   return demo.id;
 }
 
-async function createRelease(request: APIRequestContext, name: string) {
-  const projectId = await getDemoProjectId(request);
+async function createRelease(
+  request: APIRequestContext,
+  name: string,
+  projectId?: string
+) {
+  const pid = projectId ?? (await getDemoProjectId(request));
   const res = await request.post("/api/releases", {
-    data: { projectId, name },
+    data: { projectId: pid, name },
   });
   expect(res.ok, `create release ${name}`).toBeTruthy();
   return res.json() as Promise<{ id: string; status: string; releasedAt: string | null }>;
@@ -168,8 +172,17 @@ test.describe("Release Lifecycle", () => {
 
   test("only one release can be in progress per project", async ({ request }) => {
     await apiLogin(request);
-    const a = await createRelease(request, `v-inflight-a-${Date.now()}`);
-    const b = await createRelease(request, `v-inflight-b-${Date.now()}`);
+    // Use a throwaway project so parallel tests touching DEMO releases
+    // can't race with the single-in-progress constraint.
+    const key = `SP${Date.now() % 1000000}`;
+    const projRes = await request.post("/api/projects", {
+      data: { name: `Inflight ${Date.now()}`, key },
+    });
+    expect(projRes.ok(), "create throwaway project").toBeTruthy();
+    const project = (await projRes.json()) as { id: string };
+
+    const a = await createRelease(request, `v-inflight-a-${Date.now()}`, project.id);
+    const b = await createRelease(request, `v-inflight-b-${Date.now()}`, project.id);
 
     let res = await setStatus(request, a.id, "IN_PROGRESS");
     expect(res.ok()).toBeTruthy();
@@ -177,13 +190,9 @@ test.describe("Release Lifecycle", () => {
     res = await setStatus(request, b.id, "IN_PROGRESS");
     expect(res.status()).toBe(409);
 
-    // Roll A back so other tests aren't blocked, then clean up
-    res = await setStatus(request, a.id, "PLANNED");
-    expect(res.ok()).toBeTruthy();
-    const delA = await request.delete(`/api/releases/${a.id}`);
-    const delB = await request.delete(`/api/releases/${b.id}`);
-    expect(delA.ok()).toBeTruthy();
-    expect(delB.ok()).toBeTruthy();
+    // Clean up: deleting the project cascades to its releases
+    const delProj = await request.delete(`/api/projects/${project.id}`);
+    expect(delProj.ok()).toBeTruthy();
   });
 
   test("shipped releases reject new issue tags, planned ones accept them", async ({
