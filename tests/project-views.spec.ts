@@ -34,7 +34,7 @@ test.describe("Project Views", () => {
 
     const v11 = page.getByTestId("issue-group-v1.1");
     await expect(v11).toBeVisible();
-    await expect(v11).toContainText("Upcoming");
+    await expect(v11).toContainText("Planned");
     await expect(
       v11.getByRole("link", { name: "Login page flickers on mobile" })
     ).toBeVisible();

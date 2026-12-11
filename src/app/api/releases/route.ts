@@ -7,7 +7,6 @@ const createSchema = z.object({
   projectId: z.uuid(),
   name: z.string().min(1).max(100),
   description: z.string().max(500).nullish(),
-  releasedAt: z.iso.datetime().nullable().optional(),
 });
 
 export async function GET(req: Request) {
@@ -47,14 +46,22 @@ export async function POST(req: Request) {
     }
 
     try {
+      // New releases always start PLANNED; the lifecycle (and releasedAt)
+      // is only advanced through the status transition endpoint.
       const release = await prisma.release.create({
         data: {
           projectId: parsed.data.projectId,
           name: parsed.data.name,
-          description: parsed.data.description,
-          releasedAt: parsed.data.releasedAt
-            ? new Date(parsed.data.releasedAt)
-            : null,
+          description: parsed.data.description ?? null,
+          status: "PLANNED",
+          history: {
+            create: {
+              userId: user.id,
+              field: "status",
+              oldValue: null,
+              newValue: "PLANNED",
+            },
+          },
         },
         include: { _count: { select: { issues: true } } },
       });

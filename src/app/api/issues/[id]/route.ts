@@ -78,6 +78,7 @@ export async function PUT(
         priority: true,
         assigneeId: true,
         releaseId: true,
+        projectId: true,
         storyPoints: true,
         dueDate: true,
         labels: true,
@@ -164,10 +165,24 @@ export async function PUT(
       if (data.releaseId) {
         const rel = await prisma.release.findUnique({
           where: { id: data.releaseId },
-          select: { name: true },
+          select: { name: true, status: true, projectId: true },
         });
         if (!rel) {
           return NextResponse.json({ error: "Release not found" }, { status: 404 });
+        }
+        // Tagging rules: the release must belong to the same project and
+        // must not have shipped or been archived yet
+        if (rel.projectId !== current.projectId) {
+          return NextResponse.json(
+            { error: "Release belongs to a different project" },
+            { status: 400 }
+          );
+        }
+        if (rel.status === "RELEASED" || rel.status === "CLOSED") {
+          return NextResponse.json(
+            { error: `Release ${rel.name} is ${rel.status.toLowerCase()} and cannot receive new issues` },
+            { status: 409 }
+          );
         }
         newName = rel.name;
       }

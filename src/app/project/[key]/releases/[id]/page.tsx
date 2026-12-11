@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge, TypeIcon, PriorityDot } from "@/components/issue-badges";
+import { statusLabel } from "@/lib/releases";
 
 interface PageProps {
   params: Promise<{ key: string; id: string }>;
@@ -24,6 +25,10 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
     where: { id },
     include: {
       project: { select: { id: true, key: true, name: true } },
+      history: {
+        orderBy: { createdAt: "desc" },
+        include: { user: { select: { id: true, name: true } } },
+      },
       issues: {
         include: {
           assignee: { select: { name: true } },
@@ -62,12 +67,17 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
           </h1>
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-              release.releasedAt
+              release.status === "RELEASED"
                 ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                : release.status === "IN_PROGRESS"
+                  ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                  : release.status === "CLOSED"
+                    ? "bg-muted text-muted-foreground"
+                    : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
             }`}
           >
-            {release.releasedAt ? `Released ${formatDate(release.releasedAt)}` : "Upcoming"}
+            {statusLabel(release.status)}
+            {release.releasedAt ? ` · ${formatDate(release.releasedAt)}` : ""}
           </span>
         </div>
         {release.description && (
@@ -132,6 +142,38 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
           </table>
         </div>
       )}
+
+      {/* Compliance trail */}
+      <div className="mt-8" data-testid="release-history">
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">
+          Release History
+        </h2>
+        {release.history.length === 0 ? (
+          <p className="text-xs text-muted-foreground">No recorded changes.</p>
+        ) : (
+          <ol className="space-y-1.5">
+            {release.history.map((entry) => (
+              <li
+                key={entry.id}
+                className="flex items-center gap-2 text-xs text-muted-foreground"
+                data-testid="release-history-entry"
+              >
+                <span aria-hidden="true">•</span>
+                <span>
+                  <span className="font-medium text-foreground">
+                    {entry.user?.name ?? "Deleted user"}
+                  </span>{" "}
+                  {entry.oldValue
+                    ? `moved ${entry.field} from ${entry.oldValue} to ${entry.newValue}`
+                    : `set ${entry.field} to ${entry.newValue}`}
+                  {" · "}
+                  {formatDate(entry.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </div>
   );
 }

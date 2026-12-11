@@ -14,6 +14,7 @@ import { AssigneeSelect } from "@/components/assignee-select";
 import { SprintsPanel } from "@/components/sprints-panel";
 import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
 import { IssueGroups, type IssueGroup } from "@/components/issue-groups";
+import { statusLabel } from "@/lib/releases";
 import { getCurrentUser } from "@/lib/auth";
 
 interface PageProps {
@@ -133,9 +134,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const releaseGroups: IssueGroup[] = project.releases.map((release) => ({
     key: release.name,
     title: release.name,
-    subtitle: release.releasedAt
-      ? `Released ${formatDate(release.releasedAt)}`
-      : "Upcoming",
+    subtitle:
+      release.status === "RELEASED" && release.releasedAt
+        ? `Released ${formatDate(release.releasedAt)}`
+        : statusLabel(release.status),
     issues: issues.filter((i) => i.releaseId === release.id).map(toGroupedIssue),
   }));
   const untaggedIssues = issues.filter((i) => !i.releaseId);

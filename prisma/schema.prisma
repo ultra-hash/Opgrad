@@ -52,6 +52,15 @@ enum SprintStatus {
   CANCELLED
 }
 
+// Release lifecycle: PLANNED → IN_PROGRESS → RELEASED → CLOSED.
+// Transitions are enforced by the API and recorded in ReleaseHistory.
+enum ReleaseStatus {
+  PLANNED
+  IN_PROGRESS
+  RELEASED
+  CLOSED
+}
+
 // ─── User ────────────────────────────────────────────────────────────────────
 
 model User {
@@ -76,6 +85,7 @@ model User {
   attachments       Attachment[]
   sessions          Session[]
   issueHistory      IssueHistory[]
+  releaseHistory    ReleaseHistory[]
 
   @@index([email])
   @@index([role])
@@ -237,14 +247,38 @@ model Release {
 
   name        String       // e.g. "v1.0"
   description String?
-  releasedAt  DateTime?    // null = upcoming
+  status      ReleaseStatus @default(PLANNED)
+  releasedAt  DateTime?    // stamped when the release is cut (RELEASED)
 
   projectId String
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
   issues    Issue[]
+  history   ReleaseHistory[]
 
   @@unique([projectId, name])
   @@index([projectId])
+  @@index([status])
+}
+
+// Append-only audit trail for release lifecycle changes (compliance).
+// Rows are only ever created, never updated or deleted (except via
+// cascading release deletion, which is restricted to PLANNED releases).
+model ReleaseHistory {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  releaseId String
+  release   Release  @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+
+  userId String?
+  user   User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  field    String  // e.g. "status"
+  oldValue String?
+  newValue String?
+
+  @@index([releaseId])
+  @@index([userId])
 }
 
 // ─── Comment ─────────────────────────────────────────────────────────────────

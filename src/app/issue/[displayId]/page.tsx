@@ -199,9 +199,14 @@ export default async function IssuePage({ params }: PageProps) {
   // Releases of this project, for the release tag dropdown
   const projectReleases = await prisma.release.findMany({
     where: { projectId: issue.project.id },
-    select: { id: true, name: true },
+    select: { id: true, name: true, status: true },
     orderBy: { name: "asc" },
   });
+  const releaseOptions = projectReleases.map((r) => ({
+    id: r.id,
+    name: r.name,
+    taggable: r.status === "PLANNED" || r.status === "IN_PROGRESS",
+  }));
 
   const activeSprint = issue.sprints.find(
     (si) => si.sprint.status === "ACTIVE" || si.sprint.status === "PLANNING"
@@ -310,7 +315,7 @@ export default async function IssuePage({ params }: PageProps) {
                 <ReleaseSelect
                   displayId={issue.displayId}
                   releaseId={issue.releaseId}
-                  releases={projectReleases}
+                  releases={releaseOptions}
                   canEdit={!!currentUser}
                 />
               </DetailRow>

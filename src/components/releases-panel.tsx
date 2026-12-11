@@ -11,7 +11,6 @@ import { DeleteButton } from "@/components/delete-button";
 const releaseFormSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   description: z.string().max(500),
-  releasedAt: z.string(), // date input value (YYYY-MM-DD) or ""
 });
 
 type ReleaseFormValues = z.infer<typeof releaseFormSchema>;
@@ -20,22 +19,83 @@ export interface ReleaseData {
   id: string;
   name: string;
   description: string | null;
+  status: "PLANNED" | "IN_PROGRESS" | "RELEASED" | "CLOSED";
   releasedAt: string | null; // ISO string
   issueCount: number;
 }
+
+const STATUS_STYLES: Record<ReleaseData["status"], string> = {
+  PLANNED:
+    "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  IN_PROGRESS:
+    "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  RELEASED:
+    "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+  CLOSED: "bg-muted text-muted-foreground",
+};
+
+const STATUS_LABELS: Record<ReleaseData["status"], string> = {
+  PLANNED: "Planned",
+  IN_PROGRESS: "In progress",
+  RELEASED: "Released",
+  CLOSED: "Closed",
+};
+
+/** Which lifecycle action a status offers (plus its API target). */
+const STATUS_ACTIONS: Record<
+  ReleaseData["status"],
+  { label: string; target: ReleaseData["status"]; className: string }[]
+> = {
+  PLANNED: [
+    {
+      label: "▶ Start",
+      target: "IN_PROGRESS",
+      className: "text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20",
+    },
+  ],
+  IN_PROGRESS: [
+    {
+      label: "⏸ Roll back",
+      target: "PLANNED",
+      className: "text-muted-foreground hover:bg-muted",
+    },
+    {
+      label: "🚀 Cut release",
+      target: "RELEASED",
+      className: "text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20",
+    },
+  ],
+  RELEASED: [
+    {
+      label: "📦 Close",
+      target: "CLOSED",
+      className: "text-muted-foreground hover:bg-muted",
+    },
+  ],
+  CLOSED: [],
+};
 
 interface ReleasesPanelProps {
   projectId: string;
   projectKey: string;
   releases: ReleaseData[];
   canEdit: boolean;
+  /** Project lead (or site admin): may transition release lifecycle */
+  canManage: boolean;
 }
 
-export function ReleasesPanel({ projectId, projectKey, releases, canEdit }: ReleasesPanelProps) {
+export function ReleasesPanel({
+  projectId,
+  projectKey,
+  releases,
+  canEdit,
+  canManage,
+}: ReleasesPanelProps) {
   const router = useRouter();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<ReleaseData | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const {
     register,
@@ -44,23 +104,19 @@ export function ReleasesPanel({ projectId, projectKey, releases, canEdit }: Rele
     formState: { errors, isSubmitting },
   } = useForm<ReleaseFormValues>({
     resolver: zodResolver(releaseFormSchema),
-    defaultValues: { name: "", description: "", releasedAt: "" },
+    defaultValues: { name: "", description: "" },
   });
 
   function startCreate() {
     setEditing(null);
-    reset({ name: "", description: "", releasedAt: "" });
+    reset({ name: "", description: "" });
     setServerError(null);
     setShowForm(true);
   }
 
   function startEdit(release: ReleaseData) {
     setEditing(release);
-    reset({
-      name: release.name,
-      description: release.description ?? "",
-      releasedAt: release.releasedAt ? release.releasedAt.slice(0, 10) : "",
-    });
+    reset({ name: release.name, description: release.description ?? "" });
     setServerError(null);
     setShowForm(true);
   }
@@ -77,9 +133,6 @@ export function ReleasesPanel({ projectId, projectKey, releases, canEdit }: Rele
       projectId,
       name: data.name,
       description: data.description || null,
-      releasedAt: data.releasedAt
-        ? new Date(data.releasedAt).toISOString()
-        : null,
     };
     try {
       const res = await fetch(
@@ -87,7 +140,7 @@ export function ReleasesPanel({ projectId, projectKey, releases, canEdit }: Rele
         {
           method: editing ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(editing ? payload : payload),
+          body: JSON.stringify(payload),
         }
       );
       if (!res.ok) {
@@ -101,6 +154,40 @@ export function ReleasesPanel({ projectId, projectKey, releases, canEdit }: Rele
       router.refresh();
     } catch {
       setServerError("Network error. Please try again.");
+    }
+  }
+
+  async function transition(release: ReleaseData, target: ReleaseData["status"]) {
+    if (
+      target === "RELEASED" &&
+      !window.confirm(
+        `Cut ${release.name}?\n\nThis stamps the release date and freezes it: no new issues can be tagged, it cannot be edited or deleted. This action is recorded in the release history.`
+      )
+    ) {
+      return;
+    }
+    if (target === "CLOSED" && !window.confirm(`Archive ${release.name}? It will stay visible but read-only forever.`)) {
+      return;
+    }
+    setBusyId(release.id);
+    try {
+      const res = await fetch(`/api/releases/${release.id}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: target }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        alert(
+          typeof body?.error === "string" ? body.error : "Failed to change status"
+        );
+        return;
+      }
+      router.refresh();
+    } catch {
+      alert("Network error. Please try again.");
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -125,32 +212,23 @@ export function ReleasesPanel({ projectId, projectKey, releases, canEdit }: Rele
           <h3 className="text-sm font-semibold">
             {editing ? `Edit ${editing.name}` : "New Release"}
           </h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="release-name" className="mb-1 block text-xs font-medium text-muted-foreground">
-                Name
-              </label>
-              <input
-                id="release-name"
-                placeholder="e.g. v1.2"
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-                {...register("name")}
-              />
-              {errors.name && (
-                <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="release-releasedAt" className="mb-1 block text-xs font-medium text-muted-foreground">
-                Release date (optional)
-              </label>
-              <input
-                id="release-releasedAt"
-                type="date"
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
-                {...register("releasedAt")}
-              />
-            </div>
+          <p className="text-xs text-muted-foreground">
+            New releases start as <strong>Planned</strong>. Lifecycle changes
+            (start, cut, close) are available on each release.
+          </p>
+          <div>
+            <label htmlFor="release-name" className="mb-1 block text-xs font-medium text-muted-foreground">
+              Name
+            </label>
+            <input
+              id="release-name"
+              placeholder="e.g. v1.2"
+              className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary"
+              {...register("name")}
+            />
+            {errors.name && (
+              <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+            )}
           </div>
           <div>
             <label htmlFor="release-description" className="mb-1 block text-xs font-medium text-muted-foreground">
@@ -200,40 +278,66 @@ export function ReleasesPanel({ projectId, projectKey, releases, canEdit }: Rele
               key={release.id}
               className="flex items-center gap-3 rounded-lg border bg-card p-3"
               data-testid={`release-${release.name}`}
+              data-status={release.status}
             >
               <Link
                 href={`/project/${projectKey}/releases/${release.id}`}
                 className="flex-1 min-w-0 hover:[&_span]:text-primary"
               >
-                <span className="block truncate text-sm font-medium">{release.name}</span>
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium">{release.name}</span>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_STYLES[release.status]}`}
+                    data-testid={`release-status-${release.name}`}
+                  >
+                    {STATUS_LABELS[release.status]}
+                  </span>
+                </span>
                 <span className="block text-xs text-muted-foreground">
                   {release.releasedAt
                     ? `Released ${release.releasedAt.slice(0, 10)}`
-                    : "Upcoming"}{" "}
+                    : "Not released yet"}{" "}
                   · {release.issueCount} issue{release.issueCount === 1 ? "" : "s"}
                 </span>
               </Link>
-              {canEdit && (
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label={`Edit ${release.name}`}
-                    title={`Edit ${release.name}`}
-                    onClick={() => startEdit(release)}
-                    className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    ✏️
-                  </button>
-                  <DeleteButton
-                    endpoint={`/api/releases/${release.id}`}
-                    confirmMessage={`Delete release "${release.name}"?\n\nThe ${release.issueCount} issue(s) tagged with it will keep existing but lose their release tag. This cannot be undone.`}
-                    label={`Delete ${release.name}`}
-                    className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
-                  >
-                    🗑
-                  </DeleteButton>
-                </div>
-              )}
+              <div className="flex shrink-0 items-center gap-1">
+                {canManage &&
+                  STATUS_ACTIONS[release.status].map((action) => (
+                    <button
+                      key={action.target}
+                      type="button"
+                      aria-label={`${action.label.replace(/^\S+\s/, "")} ${release.name}`}
+                      title={action.label}
+                      disabled={busyId === release.id}
+                      onClick={() => transition(release, action.target)}
+                      className={`rounded px-2 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${action.className}`}
+                      data-testid={`release-action-${release.name}`}
+                    >
+                      {action.label}
+                    </button>
+                  ))}
+                {canEdit && release.status === "PLANNED" && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={`Edit ${release.name}`}
+                      title={`Edit ${release.name}`}
+                      onClick={() => startEdit(release)}
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      ✏️
+                    </button>
+                    <DeleteButton
+                      endpoint={`/api/releases/${release.id}`}
+                      confirmMessage={`Delete release "${release.name}"?\n\nThe ${release.issueCount} issue(s) tagged with it will keep existing but lose their release tag. This cannot be undone.`}
+                      label={`Delete ${release.name}`}
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+                    >
+                      🗑
+                    </DeleteButton>
+                  </>
+                )}
+              </div>
             </li>
           ))}
         </ul>

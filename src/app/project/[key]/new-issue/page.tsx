@@ -46,9 +46,9 @@ export default async function NewIssuePage({ params }: PageProps) {
     orderBy: { displayId: "asc" },
   });
 
-  // Pre-created releases available for tagging
+  // Pre-created releases available for tagging (shipped/archived excluded)
   const releases = await prisma.release.findMany({
-    where: { projectId: project.id },
+    where: { projectId: project.id, status: { in: ["PLANNED", "IN_PROGRESS"] } },
     select: { id: true, name: true },
     orderBy: { name: "asc" },
   });

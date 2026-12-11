@@ -78,18 +78,18 @@ test.describe("Releases", () => {
       `Release tag ${Date.now()}`
     );
 
-    // Seed release v1.0 exists for the DEMO project
+    // Seed release v1.1 (planned) exists for the DEMO project
     const relRes = await request.get("/api/releases?projectId=");
     const releases = (await relRes.json()) as { id: string; name: string }[];
-    const v10 = releases.find((r) => r.name === "v1.0");
-    expect(v10, "seeded v1.0 release").toBeTruthy();
+    const v11 = releases.find((r) => r.name === "v1.1");
+    expect(v11, "seeded v1.1 release").toBeTruthy();
 
-    // Tag with v1.0
+    // Tag with v1.1
     let res = await request.put(`/api/issues/${issue.displayId}`, {
-      data: { releaseId: v10!.id },
+      data: { releaseId: v11!.id },
     });
     expect(res.ok()).toBeTruthy();
-    expect((await res.json()).releaseId).toBe(v10!.id);
+    expect((await res.json()).releaseId).toBe(v11!.id);
 
     // Unknown release → 404
     const bad = await request.put(`/api/issues/${issue.displayId}`, {
@@ -105,7 +105,7 @@ test.describe("Releases", () => {
     const tag = history.find((h) => h.field === "release");
     expect(tag).toBeTruthy();
     expect(tag!.oldValue).toBeNull();
-    expect(tag!.newValue).toBe("v1.0");
+    expect(tag!.newValue).toBe("v1.1");
 
     // Clear the tag
     res = await request.put(`/api/issues/${issue.displayId}`, {
@@ -187,12 +187,12 @@ test.describe("Releases", () => {
     const select = page.getByLabel(`Release for ${issue.displayId}`);
     await expect(select).toBeVisible();
 
-    // Pick v1.0 from the dropdown
-    const v10Option = select.locator("option", { hasText: "v1.0" });
-    await select.selectOption({ label: "v1.0" });
-    expect(v10Option).toBeTruthy();
+    // Pick v1.1 (planned) from the dropdown; v1.0 is shipped and disabled
+    const v11Option = select.locator("option", { hasText: "v1.1" });
+    await select.selectOption({ label: "v1.1" });
+    expect(v11Option).toBeTruthy();
 
-    await expect(page.getByTestId("activity-entry").filter({ hasText: "v1.0" }).first()).toBeVisible();
+    await expect(page.getByTestId("activity-entry").filter({ hasText: "v1.1" }).first()).toBeVisible();
 
     // Value persists after reload
     await page.reload();
@@ -217,12 +217,13 @@ test.describe("Releases", () => {
     ).toBeVisible();
   });
 
-  test("new issue form offers the pre-created releases", async ({ page }) => {
+  test("new issue form offers pre-created releases but not shipped ones", async ({ page }) => {
     await page.goto("/project/DEMO/new-issue");
     const select = page.getByLabel("Release");
     await expect(select.locator("option", { hasText: "No release" })).toBeTruthy();
-    await expect(select.locator("option", { hasText: "v1.0" })).toBeTruthy();
     await expect(select.locator("option", { hasText: "v1.1" })).toBeTruthy();
+    // v1.0 is RELEASED, so it must not be offered for tagging
+    await expect(select.locator("option", { hasText: "v1.0" })).toHaveCount(0);
   });
 
   test("anonymous visitors see the release but cannot tag", async ({ page }) => {

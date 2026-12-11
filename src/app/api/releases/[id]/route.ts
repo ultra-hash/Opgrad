@@ -3,10 +3,10 @@ import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 
+// Metadata edits only — lifecycle changes go through PUT /api/releases/[id]/status
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   description: z.string().max(500).nullable().optional(),
-  releasedAt: z.iso.datetime().nullable().optional(),
 });
 
 export async function GET(
@@ -43,18 +43,27 @@ export async function PUT(
       return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
 
+    const existing = await prisma.release.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Release not found" }, { status: 404 });
+    }
+    // Released and closed releases are frozen for compliance
+    if (existing.status === "RELEASED" || existing.status === "CLOSED") {
+      return NextResponse.json(
+        {
+          error: `A ${existing.status.toLowerCase()} release cannot be edited`,
+        },
+        { status: 409 }
+      );
+    }
+
     try {
       const release = await prisma.release.update({
         where: { id },
-        data: {
-          ...parsed.data,
-          releasedAt:
-            parsed.data.releasedAt !== undefined
-              ? parsed.data.releasedAt
-                ? new Date(parsed.data.releasedAt)
-                : null
-              : undefined,
-        },
+        data: parsed.data,
         include: { _count: { select: { issues: true } } },
       });
       return NextResponse.json(release);
@@ -88,6 +97,25 @@ export async function DELETE(
     if (!user) return unauthorizedResponse();
 
     const { id } = await params;
+
+    const existing = await prisma.release.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Release not found" }, { status: 404 });
+    }
+    // Only planned releases may be deleted; anything shipped must be kept
+    // for traceability (archive it with CLOSED instead)
+    if (existing.status !== "PLANNED") {
+      return NextResponse.json(
+        {
+          error: `Only planned releases can be deleted; this one is ${existing.status.toLowerCase()}. Close it instead.`,
+        },
+        { status: 409 }
+      );
+    }
+
     try {
       // Tagged issues survive; they simply lose their release tag
       await prisma.release.delete({ where: { id } });

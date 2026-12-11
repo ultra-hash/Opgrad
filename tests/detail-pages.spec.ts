@@ -12,7 +12,7 @@ test.describe("Project Detail Page", () => {
     // Sidebar sections
     await expect(page.getByText("Project Lead")).toBeVisible();
     await expect(page.getByText("Members", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("Sprints")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sprints", exact: true })).toBeVisible();
   });
 
   test("should 404 for unknown project key", async ({ page }) => {

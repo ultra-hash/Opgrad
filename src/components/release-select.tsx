@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 interface ReleaseSelectProps {
   displayId: string;
   releaseId: string | null;
-  /** Releases of the issue's project, created ahead of time */
-  releases: { id: string; name: string }[];
+  /** Releases of the issue's project; shipped/archived ones cannot be tagged */
+  releases: { id: string; name: string; taggable: boolean }[];
   /** Signed-in users can tag; anonymous visitors see plain text */
   canEdit: boolean;
   className?: string;
@@ -59,8 +59,13 @@ export function ReleaseSelect({
     >
       <option value="">No release</option>
       {releases.map((r) => (
-        <option key={r.id} value={r.id}>
+        <option
+          key={r.id}
+          value={r.id}
+          disabled={!r.taggable && r.id !== releaseId}
+        >
           {r.name}
+          {!r.taggable && r.id !== releaseId ? " (shipped)" : ""}
         </option>
       ))}
     </select>

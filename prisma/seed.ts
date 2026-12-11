@@ -237,18 +237,19 @@ async function main() {
   // ─── Releases ──────────────────────────────────────────────────────────
   // Releases are created up front; issues are then tagged with one of them.
   const releaseDefs = [
-    { name: "v1.0", description: "Initial production release.", releasedAt: new Date("2026-01-15T00:00:00Z") },
-    { name: "v1.1", description: null, releasedAt: null },
+    { name: "v1.0", description: "Initial production release.", status: "RELEASED" as const, releasedAt: new Date("2026-01-15T00:00:00Z") },
+    { name: "v1.1", description: null, status: "PLANNED" as const, releasedAt: null },
   ];
   const releaseIdByName = new Map<string, string>();
   for (const rel of releaseDefs) {
     const saved = await prisma.release.upsert({
       where: { projectId_name: { projectId: project.id, name: rel.name } },
-      update: { description: rel.description, releasedAt: rel.releasedAt },
+      update: { description: rel.description, status: rel.status, releasedAt: rel.releasedAt },
       create: {
         projectId: project.id,
         name: rel.name,
         description: rel.description,
+        status: rel.status,
         releasedAt: rel.releasedAt,
       },
     });

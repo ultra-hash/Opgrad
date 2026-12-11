@@ -23,7 +23,11 @@ export default async function ReleasesPage({ params }: PageProps) {
 
   const project = await prisma.project.findUnique({
     where: { key },
-    include: {
+    select: {
+      id: true,
+      key: true,
+      name: true,
+      leadId: true,
       releases: {
         orderBy: [{ releasedAt: { sort: "desc", nulls: "last" } }, { name: "asc" }],
         include: { _count: { select: { issues: true } } },
@@ -34,6 +38,11 @@ export default async function ReleasesPage({ params }: PageProps) {
   if (!project) {
     notFound();
   }
+
+  // Only the project lead (or a site admin) may run the release lifecycle
+  const canManage =
+    !!currentUser &&
+    (currentUser.id === project.leadId || currentUser.role === "ADMIN");
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
@@ -60,10 +69,12 @@ export default async function ReleasesPage({ params }: PageProps) {
           id: release.id,
           name: release.name,
           description: release.description,
+          status: release.status,
           releasedAt: release.releasedAt ? release.releasedAt.toISOString() : null,
           issueCount: release._count.issues,
         }))}
         canEdit={!!currentUser}
+        canManage={canManage}
       />
     </div>
   );
