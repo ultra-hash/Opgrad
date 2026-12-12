@@ -31,23 +31,6 @@ export const createIssueSchema = z.object({
   dueDate: z.iso.datetime().optional(),
   sortOrder: z.number().default(0),
 });
-export type CreateIssueInput = z.infer<typeof createIssueSchema>;
-
-export const updateIssueSchema = z.object({
-  title: z.string().max(500).optional(),
-  description: z.string().optional(),
-  summary: z.string().max(200).optional(),
-  priority: z.enum(["BLOCKER", "CRITICAL", "HIGH", "MEDIUM", "LOW"]).optional(),
-  status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
-  assigneeId: z.uuid().nullable().optional(),
-  labels: z.array(z.string()).optional(),
-  releaseId: z.uuid().nullable().optional(),
-  repositoryId: z.uuid().nullable().optional(),
-  storyPoints: z.number().int().positive().nullable().optional(),
-  dueDate: z.iso.datetime().nullable().optional(),
-  sortOrder: z.number().optional(),
-});
-export type UpdateIssueInput = z.infer<typeof updateIssueSchema>;
 
 // ─── Comment ─────────────────────────────────────────────────────────────────
 
