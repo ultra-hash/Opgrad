@@ -1,22 +1,5 @@
 import { z } from "zod";
 
-// ─── User ────────────────────────────────────────────────────────────────────
-
-export const createUserSchema = z.object({
-  email: z.email("Invalid email address"),
-  name: z.string().min(1, "Name is required").max(100),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  role: z.enum(["ADMIN", "MEMBER", "GUEST"]).default("MEMBER"),
-});
-export type CreateUserInput = z.infer<typeof createUserSchema>;
-
-export const updateUserSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
-  avatarUrl: z.string().url().nullable().optional(),
-  role: z.enum(["ADMIN", "MEMBER", "GUEST"]).optional(),
-});
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-
 // ─── Project ─────────────────────────────────────────────────────────────────
 
 export const createProjectSchema = z.object({

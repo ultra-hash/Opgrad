@@ -3,12 +3,17 @@ import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 import { visibleProjectFilter } from "@/lib/projects";
+import { isProjectIconKey } from "@/components/project-icon";
 
 const createSchema = z.object({
   key: z.string().min(2).max(10).transform((s) => s.toUpperCase()),
   name: z.string().min(1).max(200),
   description: z.string().max(1000).optional(),
-  icon: z.string().max(50).optional(),
+  icon: z
+    .string()
+    .max(50)
+    .refine(isProjectIconKey, "Icon must be one of the available project icons")
+    .optional(),
   leadId: z.uuid().optional(),
 });
 
