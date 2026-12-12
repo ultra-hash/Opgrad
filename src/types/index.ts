@@ -59,8 +59,8 @@ export const updateIssueSchema = z.object({
   labels: z.array(z.string()).optional(),
   releaseId: z.uuid().nullable().optional(),
   repositoryId: z.uuid().nullable().optional(),
-  storyPoints: z.number().int().positive().optional(),
-  dueDate: z.iso.datetime().optional(),
+  storyPoints: z.number().int().positive().nullable().optional(),
+  dueDate: z.iso.datetime().nullable().optional(),
   sortOrder: z.number().optional(),
 });
 export type UpdateIssueInput = z.infer<typeof updateIssueSchema>;

@@ -18,7 +18,7 @@ interface AssigneeSelectProps {
   displayId: string;
   /** Current assignee's user id, or null when unassigned */
   assigneeId: string | null;
-  /** Users available as assignees (all users of the app) */
+  /** Users available as assignees (members of the issue's project) */
   users: { id: string; name: string }[];
   /** Signed-in users can update the assignee; anonymous users see text */
   canEdit: boolean;

@@ -6,7 +6,6 @@ import {
   AssigneeChip,
   LIST_LIMIT,
   LIST_MIN_WIDTH,
-  LIST_SCROLL,
   LIST_WIDTHS,
   StatusBadge,
   TypeIcon,
@@ -33,7 +32,7 @@ export function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?
   const visible = depth === 0 ? nodes.slice(0, limit) : nodes;
 
   return (
-    <ul className={depth === 0 ? `${LIST_SCROLL} divide-y rounded-xl border` : undefined}>
+    <ul className={depth === 0 ? "divide-y overflow-x-auto rounded-xl border" : undefined}>
       {visible.map((node) => (
         <li key={node.id} className={LIST_MIN_WIDTH}>
           <div className="flex items-stretch">
@@ -56,7 +55,11 @@ export function SubtaskTree({ nodes, depth = 0 }: { nodes: SubtaskNode[]; depth?
               <span className={`inline-flex shrink-0 ${LIST_WIDTHS.assignee}`}>
                 <AssigneeChip name={node.assigneeName} />
               </span>
-              <StatusBadge status={node.status} />
+              {/* Fixed-width track so the status column lines up across rows
+                  regardless of badge label length (LIST_WIDTHS.status). */}
+              <span className={`inline-flex shrink-0 items-center ${LIST_WIDTHS.status}`}>
+                <StatusBadge status={node.status} />
+              </span>
             </div>
           </div>
           {node.children.length > 0 && (

@@ -1,76 +1,70 @@
 import { test, expect } from "@playwright/test";
-import { revealAll } from "./helpers";
 
 test.describe("Project Views", () => {
-  test("view toggle offers List, Release and Sprints", async ({ page }) => {
+  test("view toggle offers List, Releases and Sprints", async ({ page }) => {
     await page.goto("/project/DEMO");
     const toggle = page.getByRole("group", { name: "Issue view" });
     await expect(
       toggle.getByRole("link", { name: "List", exact: true })
     ).toBeVisible();
     await expect(
-      toggle.getByRole("link", { name: "Release", exact: true })
+      toggle.getByRole("link", { name: "Releases", exact: true })
     ).toBeVisible();
     await expect(
       toggle.getByRole("link", { name: "Sprints", exact: true })
     ).toBeVisible();
   });
 
-  test("release view groups issues by release", async ({ page }) => {
-    await page.goto("/project/DEMO?view=release");
-  await revealAll(page);
+  test("releases view lists releases under the Releases tab", async ({ page }) => {
+    await page.goto("/project/DEMO?view=releases");
 
-    const groups = page.getByTestId("issue-groups");
-    await expect(groups).toBeVisible();
+    const panel = page.getByTestId("releases-panel");
+    await expect(panel).toBeVisible();
 
-    // Seeded releases show up as sections with their status
-    const v10 = page.getByTestId("issue-group-v1.0");
-    await expect(v10).toBeVisible();
-    await expect(v10).toContainText("Released");
+    // Seeded v1.0 shows up as a row; clicking expands its tasks inline
+    await page.getByTestId("release-toggle-v1.0").click();
     await expect(
-      v10.getByRole("link", { name: "User Authentication" })
+      page
+        .getByTestId("release-v1.0")
+        .getByRole("link", { name: "User Authentication" })
     ).toBeVisible();
-
-    const v11 = page.getByTestId("issue-group-v1.1");
-    await expect(v11).toBeVisible();
-    await expect(v11).toContainText("Planned");
-    await expect(
-      v11.getByRole("link", { name: "Login page flickers on mobile" })
-    ).toBeVisible();
-
-    // Untagged issues land in a "No release" section
-    const noRelease = page.getByTestId("issue-group-no-release");
-    await expect(noRelease).toBeVisible();
   });
 
-  test("sprints view groups issues by sprint", async ({ page }) => {
+  test("sprints view lists sprints and expands their tasks inline", async ({ page }) => {
     await page.goto("/project/DEMO?view=sprints");
-  await revealAll(page);
 
-    const groups = page.getByTestId("issue-groups");
-    await expect(groups).toBeVisible();
+    const panel = page.getByTestId("sprints-panel");
+    await expect(panel).toBeVisible();
 
+    // Seeded sprint shows up as a row with its status
+    const sprint = page.getByTestId("sprint-Sprint 1 — Foundation");
+    await expect(sprint).toBeVisible();
+    await expect(sprint.getByTestId("sprint-status-Sprint 1 — Foundation")).toBeVisible();
+
+    // Clicking the row expands its task list inline
+    await page.getByTestId("sprint-toggle-Sprint 1 — Foundation").click();
     await expect(
-      groups.getByRole("heading", { name: "Sprint 1 — Foundation" })
+      page.getByTestId("sprint-body-Sprint 1 — Foundation")
     ).toBeVisible();
 
-    // Issues without a sprint are grouped separately
+    // Collapsing again hides it
+    await page.getByTestId("sprint-toggle-Sprint 1 — Foundation").click();
     await expect(
-      groups.getByRole("heading", { name: "Not in a sprint" })
-    ).toBeVisible();
+      page.getByTestId("sprint-body-Sprint 1 — Foundation")
+    ).toHaveCount(0);
   });
 
   test("toggle round-trips between all views", async ({ page }) => {
     await page.goto("/project/DEMO");
     const toggle = page.getByRole("group", { name: "Issue view" });
 
-    await toggle.getByRole("link", { name: "Release", exact: true }).click();
-    await expect(page).toHaveURL(/\?view=release$/);
-    await expect(page.getByTestId("issue-groups")).toBeVisible();
+    await toggle.getByRole("link", { name: "Releases", exact: true }).click();
+    await expect(page).toHaveURL(/\?view=releases$/);
+    await expect(page.getByTestId("releases-panel")).toBeVisible();
 
     await toggle.getByRole("link", { name: "Sprints", exact: true }).click();
     await expect(page).toHaveURL(/\?view=sprints$/);
-    await expect(page.getByTestId("issue-groups")).toBeVisible();
+    await expect(page.getByTestId("sprints-panel")).toBeVisible();
 
     await toggle.getByRole("link", { name: "List", exact: true }).click();
     await expect(page).toHaveURL(/\/project\/DEMO$/);

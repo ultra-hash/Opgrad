@@ -76,6 +76,70 @@ export async function visibleProjectIds(
 }
 
 /**
+ * Users who may be assigned issues in a project: members of the project's
+ * default group plus the project lead. Used to populate assignee pickers.
+ */
+export async function getProjectMemberUsers(
+  projectId: string
+): Promise<{ id: string; name: string }[]> {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: {
+      lead: { select: { id: true, name: true } },
+      groups: {
+        where: { isDefault: true },
+        select: {
+          members: {
+            select: { user: { select: { id: true, name: true } } },
+          },
+        },
+        take: 1,
+      },
+    },
+  });
+  if (!project) return [];
+
+  const byId = new Map<string, { id: string; name: string }>();
+  if (project.lead) byId.set(project.lead.id, project.lead);
+  for (const group of project.groups) {
+    for (const member of group.members) {
+      byId.set(member.user.id, member.user);
+    }
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Whether a user may be assigned issues in a project (default-group member
+ * or project lead). Enforced by the issue create/update APIs.
+ */
+export async function isProjectMember(
+  projectId: string,
+  userId: string
+): Promise<boolean> {
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: {
+      leadId: true,
+      groups: {
+        where: { isDefault: true },
+        select: {
+          members: {
+            where: { userId },
+            select: { userId: true },
+            take: 1,
+          },
+        },
+        take: 1,
+      },
+    },
+  });
+  if (!project) return false;
+  if (project.leadId === userId) return true;
+  return project.groups.some((g) => g.members.length > 0);
+}
+
+/**
  * Project management permission, shared across features (releases, repos):
  * the project lead or a site ADMIN may manage project-level settings.
  */

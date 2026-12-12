@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createIssueSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { visibleProjectFilter, canViewProject } from "@/lib/projects";
+import { visibleProjectFilter, canViewProject, isProjectMember } from "@/lib/projects";
 
 export async function GET(req: Request) {
   try {
@@ -65,6 +65,17 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }
+      );
+    }
+
+    // Assignees must be members of the issue's project
+    if (
+      parsed.data.assigneeId &&
+      !(await isProjectMember(parsed.data.projectId, parsed.data.assigneeId))
+    ) {
+      return NextResponse.json(
+        { error: "Assignee must be a member of this project" },
+        { status: 400 }
       );
     }
 

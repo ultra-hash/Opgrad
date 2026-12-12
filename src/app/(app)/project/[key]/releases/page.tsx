@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
 import { ReleasesPanel } from "@/components/releases-panel";
 
 interface PageProps {
@@ -31,7 +31,21 @@ export default async function ReleasesPage({ params }: PageProps) {
       leadId: true,
       releases: {
         orderBy: [{ releasedAt: { sort: "desc", nulls: "last" } }, { name: "asc" }],
-        include: { _count: { select: { issues: true } } },
+        include: {
+          _count: { select: { issues: true } },
+          issues: {
+            select: {
+              id: true,
+              displayId: true,
+              title: true,
+              type: true,
+              status: true,
+              priority: true,
+              assignee: { select: { id: true, name: true } },
+            },
+            orderBy: { displayId: "asc" },
+          },
+        },
       },
     },
   });
@@ -50,6 +64,9 @@ export default async function ReleasesPage({ params }: PageProps) {
     !!currentUser &&
     (currentUser.id === project.leadId || currentUser.role === "ADMIN");
 
+  // Assignees can only be project members (default group + lead)
+  const members = await getProjectMemberUsers(project.id);
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
@@ -64,7 +81,7 @@ export default async function ReleasesPage({ params }: PageProps) {
         <h1 className="font-serif text-2xl font-medium tracking-[-0.02em] sm:text-3xl">Releases</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Create releases up front, then tag issues with them. Click a release
-          to see its tasks.
+          to expand its tasks inline.
         </p>
       </div>
 
@@ -78,9 +95,20 @@ export default async function ReleasesPage({ params }: PageProps) {
           status: release.status,
           releasedAt: release.releasedAt ? release.releasedAt.toISOString() : null,
           issueCount: release._count.issues,
+          issues: release.issues.map((issue) => ({
+            id: issue.id,
+            displayId: issue.displayId,
+            title: issue.title,
+            type: issue.type,
+            status: issue.status,
+            priority: issue.priority,
+            assigneeId: issue.assignee?.id ?? null,
+            assigneeName: issue.assignee?.name ?? null,
+          })),
         }))}
         canEdit={!!currentUser}
         canManage={canManage}
+        members={members}
       />
     </div>
   );

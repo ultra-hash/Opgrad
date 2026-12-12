@@ -5,10 +5,18 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import {
+  CaretRightIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { DeleteButton } from "@/components/delete-button";
-import { LIST_SCROLL } from "@/components/issue-badges";
+import {
+  ReleaseIssuesTable,
+  type ReleaseIssueRow,
+} from "@/components/release-issues-table";
+import { formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +53,17 @@ const EMPTY_FORM: SprintFormValues = {
   goal: "",
 };
 
+const SPRINT_STATUS_STYLES: Record<string, string> = {
+  PLANNING: "bg-muted text-muted-foreground",
+  ACTIVE: "bg-info-soft text-info",
+  COMPLETED: "bg-success-soft text-success",
+  CANCELLED: "bg-danger-soft text-danger",
+};
+
+function statusStyle(status: string): string {
+  return SPRINT_STATUS_STYLES[status] ?? "bg-muted text-muted-foreground";
+}
+
 export interface SprintData {
   id: string;
   name: string;
@@ -53,6 +72,8 @@ export interface SprintData {
   endDate: string | null;
   goal: string | null;
   issueCount: number;
+  /** Issues assigned to this sprint, rendered when the row is expanded */
+  issues: ReleaseIssueRow[];
 }
 
 interface SprintsPanelProps {
@@ -60,14 +81,18 @@ interface SprintsPanelProps {
   sprints: SprintData[];
   /** Signed-in users can create, edit, and delete sprints */
   canEdit: boolean;
+  /** Valid assignees for the issue tables — members of this project */
+  members: { id: string; name: string }[];
 }
 
-export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps) {
+export function SprintsPanel({ projectId, sprints, canEdit, members }: SprintsPanelProps) {
   const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   // The sprint being edited, or null when creating a new one
   const [editing, setEditing] = useState<SprintData | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Inline expansion: which sprint row shows its task list
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const {
     register,
@@ -157,27 +182,22 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
   });
 
   return (
-    <div className="rounded-xl border bg-card p-4">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-muted-foreground">Sprints</h3>
-        {canEdit && !formOpen && (
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            className="h-auto p-0 text-xs"
-            onClick={openCreate}
-          >
-            + New Sprint
-          </Button>
-        )}
-      </div>
+    <div className="space-y-4" data-testid="sprints-panel">
+      {canEdit && !formOpen && (
+        <Button
+          type="button"
+          onClick={openCreate}
+          className="w-full justify-start gap-1.5 border-dashed border-border bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          + New Sprint
+        </Button>
+      )}
 
       {/* Create / edit form */}
       {canEdit && formOpen && (
         <form
           onSubmit={onSubmit}
-          className="mb-4 space-y-2 rounded-md border bg-muted/30 p-3"
+          className="space-y-2 rounded-md border bg-muted/30 p-3"
           data-testid="sprint-form"
         >
           <p className="text-xs font-semibold">
@@ -269,55 +289,135 @@ export function SprintsPanel({ projectId, sprints, canEdit }: SprintsPanelProps)
       )}
 
       {sprints.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No sprints yet</p>
+        <p className="text-sm text-muted-foreground">
+          No sprints yet.{canEdit ? " Create one to organize issues into iterations." : ""}
+        </p>
       ) : (
-        <ul className={`space-y-2 ${LIST_SCROLL}`}>
-          {sprints.map((sprint) => (
-            <li key={sprint.id} className="text-sm" data-testid={`sprint-${sprint.name}`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 flex-1 truncate font-medium">{sprint.name}</span>
-                <span className="flex shrink-0 items-center gap-1.5">
-                  <span className="whitespace-nowrap text-xs text-muted-foreground">
-                    {sprint.issueCount} issues
-                  </span>
-                  {canEdit && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label={`Edit ${sprint.name}`}
-                        title={`Edit ${sprint.name}`}
-                        onClick={() => openEdit(sprint)}
-                        className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                      >
-                        <PencilSimpleIcon className="h-4 w-4" aria-hidden />
-                      </button>
-                      <DeleteButton
-                        endpoint={`/api/sprints/${sprint.id}`}
-                        confirmMessage={`Delete sprint "${sprint.name}"?\n\nIssues stay in the project but lose their sprint assignment. This cannot be undone.`}
-                        label={`Delete ${sprint.name}`}
-                        className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
-                      >
-                        <TrashIcon className="h-4 w-4" aria-hidden />
-                      </DeleteButton>
-                    </>
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex items-center justify-between border-b px-4 py-2.5 text-xs">
+            <span className="font-mono text-muted-foreground">sprints</span>
+            <span className="text-muted-foreground">{sprints.length} total</span>
+          </div>
+          <ul className="divide-y">
+            {sprints.map((sprint) => {
+              const expanded = expandedId === sprint.id;
+              const done = sprint.issues.filter(
+                (issue) => issue.status === "DONE" || issue.status === "CLOSED"
+              ).length;
+              const pct =
+                sprint.issueCount === 0
+                  ? 0
+                  : sprint.status === "COMPLETED"
+                    ? 100
+                    : Math.round((done / sprint.issueCount) * 100);
+              const dates =
+                sprint.startDate && sprint.endDate
+                  ? `${formatDate(sprint.startDate)} → ${formatDate(sprint.endDate)}`
+                  : sprint.startDate
+                    ? `from ${formatDate(sprint.startDate)}`
+                    : sprint.endDate
+                      ? `until ${formatDate(sprint.endDate)}`
+                      : "no dates";
+              return (
+                <li
+                  key={sprint.id}
+                  className="px-4 py-3"
+                  data-testid={`sprint-${sprint.name}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      data-testid={`sprint-toggle-${sprint.name}`}
+                      aria-expanded={expanded}
+                      aria-controls={`sprint-body-${sprint.id}`}
+                      onClick={() => setExpandedId(expanded ? null : sprint.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                    >
+                      <CaretRightIcon
+                        className={`h-3 w-3 shrink-0 text-muted-foreground transition-transform ${
+                          expanded ? "rotate-90" : ""
+                        }`}
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">
+                          {sprint.name}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {sprint.issueCount} issue{sprint.issueCount === 1 ? "" : "s"}
+                          {" · "}
+                          {dates}
+                        </span>
+                        <span
+                          className="mt-1.5 block h-1 w-24 overflow-hidden rounded-full bg-muted"
+                          aria-hidden
+                        >
+                          <span
+                            className="block h-full rounded-full bg-primary transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </span>
+                      </span>
+                    </button>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium uppercase ${statusStyle(sprint.status)}`}
+                      data-testid={`sprint-status-${sprint.name}`}
+                    >
+                      {sprint.status.replace(/_/g, " ")}
+                    </span>
+                    {canEdit && (
+                      <span className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Edit ${sprint.name}`}
+                          title={`Edit ${sprint.name}`}
+                          onClick={() => openEdit(sprint)}
+                          className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <PencilSimpleIcon className="h-4 w-4" aria-hidden />
+                        </button>
+                        <DeleteButton
+                          endpoint={`/api/sprints/${sprint.id}`}
+                          confirmMessage={`Delete sprint "${sprint.name}"?\n\nIssues stay in the project but lose their sprint assignment. This cannot be undone.`}
+                          label={`Delete ${sprint.name}`}
+                          className="rounded p-1 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
+                        >
+                          <TrashIcon className="h-4 w-4" aria-hidden />
+                        </DeleteButton>
+                      </span>
+                    )}
+                  </div>
+
+                  {expanded && (
+                    <div
+                      id={`sprint-body-${sprint.id}`}
+                      className="mt-3 border-t pt-3"
+                      data-testid={`sprint-body-${sprint.name}`}
+                    >
+                      {sprint.goal && (
+                        <p className="mb-2 text-xs text-muted-foreground">
+                          <span className="font-medium text-foreground">Goal:</span>{" "}
+                          {sprint.goal}
+                        </p>
+                      )}
+                      {sprint.issues.length === 0 ? (
+                        <p className="rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground">
+                          No tasks in {sprint.name} yet.
+                        </p>
+                      ) : (
+                        <ReleaseIssuesTable
+                          issues={sprint.issues}
+                          members={members}
+                          canEdit={canEdit}
+                        />
+                      )}
+                    </div>
                   )}
-                </span>
-              </div>
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                <span>{sprint.status.replace(/_/g, " ").toLowerCase()}</span>
-                {sprint.startDate && (
-                  <span>
-                    {sprint.startDate.slice(0, 10)}
-                    {sprint.endDate ? ` → ${sprint.endDate.slice(0, 10)}` : ""}
-                  </span>
-                )}
-              </div>
-              {sprint.goal && (
-                <p className="mt-0.5 text-xs text-muted-foreground">{sprint.goal}</p>
-              )}
-            </li>
-          ))}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

@@ -128,12 +128,15 @@ test.describe("Issue Tree", () => {
       ).toHaveAttribute("data-depth", "1");
       await expect(page.getByTestId("issue-tree")).toHaveCount(0);
 
-      // The child page links back to its parent (the story)
+      // The breadcrumb carries the hierarchy back to the parent (the story)
       await page.goto(`/issue/${subtask.displayId}`);
-      await expect(page.getByText("Parent:")).toBeVisible();
-      await expect(
-        page.getByRole("link", { name: story.displayId })
-      ).toBeVisible();
+      const crumb = page.getByRole("link", {
+        name: story.displayId,
+        exact: true,
+      });
+      await expect(crumb).toBeVisible();
+      await crumb.click();
+      await expect(page).toHaveURL(`/issue/${story.displayId}`);
     } finally {
       for (const issue of [epic, story, subtask]) {
         await request.delete(`/api/issues/${issue.displayId}`);
@@ -172,10 +175,11 @@ test.describe("Issue Tree", () => {
       expect(mine.parentIssueId).toBe(parent.id);
       childDisplayId = mine.displayId;
 
-      // Detail page shows the parent link
+      // The breadcrumb links back to the parent
       await page.goto(`/issue/${mine.displayId}`);
-      await expect(page.getByText("Parent:")).toBeVisible();
-      await page.getByRole("link", { name: parent.displayId }).click();
+      await page
+        .getByRole("link", { name: parent.displayId, exact: true })
+        .click();
       await expect(page).toHaveURL(`/issue/${parent.displayId}`);
     } finally {
       if (childDisplayId) {

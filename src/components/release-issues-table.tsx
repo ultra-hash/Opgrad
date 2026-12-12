@@ -2,17 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import {
-  AssigneeChip,
-  LIST_LIMIT,
-  LIST_MIN_WIDTH,
-  LIST_SCROLL,
-  LIST_WIDTHS,
-  PriorityDot,
-  StatusBadge,
-  TypeIcon,
-} from "@/components/issue-badges";
+import { LIST_LIMIT, LIST_MIN_WIDTH, LIST_WIDTHS, PriorityDot, StatusBadge, TypeIcon } from "@/components/issue-badges";
+import { AssigneeInlineSelect } from "@/components/assignee-inline-select";
 import { ShowMoreControl } from "@/components/show-more";
+import { SortButton } from "@/components/sortable-header";
+import { sortIssues, type SortField, type SortState } from "@/lib/issue-sort";
 
 export interface ReleaseIssueRow {
   id: string;
@@ -21,28 +15,55 @@ export interface ReleaseIssueRow {
   type: string;
   status: string;
   priority: string;
+  assigneeId: string | null;
   assigneeName: string | null;
 }
 
-/** Issue table on a release detail page, capped at LIST_LIMIT rows. */
+/** Issue table shared by release and sprint expanded views, capped at LIST_LIMIT rows. */
 const TH =
   "sticky top-0 z-10 bg-muted px-4 py-2.5 text-left font-medium text-muted-foreground";
 
-export function ReleaseIssuesTable({ issues }: { issues: ReleaseIssueRow[] }) {
+/** Same sort fields as the project list view header. */
+const HEADER_CELLS: { label: string; field: SortField; className?: string }[] = [
+  { label: "ID", field: "displayId", className: LIST_WIDTHS.id },
+  { label: "Type", field: "type", className: LIST_WIDTHS.type },
+  { label: "Title", field: "title" },
+  { label: "Priority", field: "priority", className: LIST_WIDTHS.priority },
+  { label: "Assignee", field: "assignee", className: LIST_WIDTHS.assignee },
+  { label: "Status", field: "status", className: LIST_WIDTHS.status },
+];
+
+export function ReleaseIssuesTable({
+  issues,
+  members,
+  canEdit,
+}: {
+  issues: ReleaseIssueRow[];
+  /** Valid assignees — members of the release's project */
+  members: { id: string; name: string }[];
+  /** Signed-in users can update the assignee inline */
+  canEdit: boolean;
+}) {
   const [limit, setLimit] = useState(LIST_LIMIT);
-  const visible = issues.slice(0, limit);
+  const [sort, setSort] = useState<SortState | null>(null);
+
+  const visible = sortIssues(issues, sort).slice(0, limit);
 
   return (
-    <div className={`${LIST_SCROLL} rounded-xl border`}>
+    <div className="overflow-x-auto rounded-xl border">
       <table className={`w-full text-sm ${LIST_MIN_WIDTH}`}>
         <thead>
           <tr>
-            <th className={`${TH} ${LIST_WIDTHS.id}`}>ID</th>
-            <th className={`${TH} ${LIST_WIDTHS.type}`}>Type</th>
-            <th className={TH}>Title</th>
-            <th className={`${TH} ${LIST_WIDTHS.priority}`}>Priority</th>
-            <th className={`${TH} ${LIST_WIDTHS.assignee}`}>Assignee</th>
-            <th className={`${TH} ${LIST_WIDTHS.status}`}>Status</th>
+            {HEADER_CELLS.map((cell) => (
+              <th key={cell.field} className={`${TH} ${cell.className ?? ""}`}>
+                <SortButton
+                  label={cell.label}
+                  field={cell.field}
+                  sort={sort}
+                  onSort={setSort}
+                />
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -68,7 +89,14 @@ export function ReleaseIssuesTable({ issues }: { issues: ReleaseIssueRow[] }) {
                 </div>
               </td>
               <td className={`px-4 py-2.5 ${LIST_WIDTHS.assignee}`}>
-                <AssigneeChip name={issue.assigneeName} />
+                <AssigneeInlineSelect
+                  displayId={issue.displayId}
+                  assigneeId={issue.assigneeId}
+                  assigneeName={issue.assigneeName}
+                  members={members}
+                  canEdit={canEdit}
+                  className="w-full text-xs"
+                />
               </td>
               <td className={`px-4 py-2.5 ${LIST_WIDTHS.status}`}>
                 <StatusBadge status={issue.status} />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT, LIST_SCROLL, LIST_MIN_WIDTH } from "@/components/issue-badges";
+import { TypeIcon, PriorityDot, AssigneeChip, LIST_WIDTHS, LIST_LIMIT, LIST_MIN_WIDTH } from "@/components/issue-badges";
 import { StatusSelect } from "@/components/status-select";
 import { ShowMoreControl } from "@/components/show-more";
 
@@ -64,7 +64,7 @@ export function IssueGroups({
               No issues in this group yet.
             </p>
           ) : (
-            <div className={LIST_SCROLL}>
+            <div className="overflow-x-auto">
               <table className={`w-full text-sm ${LIST_MIN_WIDTH}`}>
               <tbody className="divide-y">
                 {visibleIssues.map((issue) => (

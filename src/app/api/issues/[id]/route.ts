@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, isProjectMember } from "@/lib/projects";
 
 const updateSchema = z.object({
   title: z.string().max(500).optional(),
@@ -13,8 +13,8 @@ const updateSchema = z.object({
   labels: z.array(z.string()).optional(),
   releaseId: z.uuid().nullable().optional(),
   repositoryId: z.uuid().nullable().optional(),
-  storyPoints: z.number().int().positive().optional(),
-  dueDate: z.iso.datetime().optional(),
+  storyPoints: z.number().int().positive().nullable().optional(),
+  dueDate: z.iso.datetime().nullable().optional(),
 });
 
 export async function GET(
@@ -138,6 +138,16 @@ export async function PUT(
     if (data.priority !== undefined) track("priority", before.priority, data.priority);
     if (data.title !== undefined) track("title", before.title, data.title);
     if (data.assigneeId !== undefined) {
+      // Assignees must be members of the issue's project (unassigning is fine)
+      if (
+        data.assigneeId &&
+        !(await isProjectMember(current.projectId, data.assigneeId))
+      ) {
+        return NextResponse.json(
+          { error: "Assignee must be a member of this project" },
+          { status: 400 }
+        );
+      }
       const oldName = before.assignee?.name ?? "Unassigned";
       let newName = "Unassigned";
       if (data.assigneeId) {

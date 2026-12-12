@@ -1,20 +1,21 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 import type { Metadata } from "next";
-import { TrashIcon } from "@phosphor-icons/react/ssr";
 import prisma from "@/lib/db";
 import { formatDate } from "@/lib/utils";
-import { TypeIcon, PriorityLabel, LabelPill } from "@/components/issue-badges";
+import { TypeIcon, LabelPill } from "@/components/issue-badges";
 import { SubtaskTree, type SubtaskNode } from "@/components/subtask-tree";
-import { DeleteButton } from "@/components/delete-button";
+import { IssueOptionsMenu } from "@/components/issue-options-menu";
 import { StatusSelect } from "@/components/status-select";
+import { PrioritySelect } from "@/components/priority-select";
 import { AssigneeSelect } from "@/components/assignee-select";
 import { ReleaseSelect } from "@/components/release-select";
 import { RepositorySelect } from "@/components/repository-select";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
 import { ActivityFeed } from "@/components/activity-feed";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ displayId: string }>;
@@ -28,13 +29,59 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+const DONE_STATUSES = new Set(["DONE", "CLOSED"]);
+
+const SPRINT_CHIP_STYLES: Record<string, string> = {
+  PLANNING: "bg-muted text-muted-foreground",
+  ACTIVE: "bg-info-soft text-info",
+  COMPLETED: "bg-success-soft text-success",
+  CANCELLED: "bg-danger-soft text-danger",
+};
+
+/**
+ * One property of the issue: small uppercase label above a full-width
+ * control. Stacked (rather than side-by-side) so selects and chips have
+ * room to breathe in the narrow sidebar.
+ */
+function PropertyRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2">
-      <span className="shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="text-right text-sm">{children}</span>
+    <div className="py-2">
+      <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      <div className="text-sm">{children}</div>
     </div>
   );
+}
+
+function MiniProgressBar({ pct }: { pct: number }) {
+  return (
+    <span className="block h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+      <span
+        className="block h-full rounded-full bg-primary transition-all"
+        style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+      />
+    </span>
+  );
+}
+
+/** Count all descendants of a sub-task node (any depth). */
+function countDescendants(node: SubtaskNode): { total: number; done: number } {
+  let total = 0;
+  let done = 0;
+  for (const child of node.children) {
+    total += 1;
+    if (DONE_STATUSES.has(child.status)) done += 1;
+    const sub = countDescendants(child);
+    total += sub.total;
+    done += sub.done;
+  }
+  return { total, done };
+}
+
+/** True when the due date has passed (kept out of render for React purity). */
+function isPastDue(dueDate: Date): boolean {
+  return dueDate.getTime() < Date.now();
 }
 
 export default async function IssuePage({ params }: PageProps) {
@@ -53,9 +100,9 @@ export default async function IssuePage({ params }: PageProps) {
       },
       assignee: { select: { name: true, email: true, avatarUrl: true } },
       reporter: { select: { name: true, email: true, avatarUrl: true } },
-      parentIssue: { select: { displayId: true, title: true } },
+      parentIssue: { select: { displayId: true, parentIssueId: true } },
       sprints: {
-        include: { sprint: { select: { name: true, status: true } } },
+        include: { sprint: { select: { id: true, name: true, status: true } } },
       },
       comments: {
         include: { user: { select: { name: true, avatarUrl: true } } },
@@ -77,6 +124,18 @@ export default async function IssuePage({ params }: PageProps) {
   const viewer = await getCurrentUser();
   if (!(await canViewProject(viewer, issue.projectId))) {
     notFound();
+  }
+
+  // Breadcrumb ancestor chain (topmost first), walked up the parent links
+  const ancestors: { displayId: string }[] = [];
+  let cursor = issue.parentIssue;
+  for (let depth = 0; cursor && depth < 10; depth++) {
+    ancestors.unshift({ displayId: cursor.displayId });
+    if (!cursor.parentIssueId) break;
+    cursor = await prisma.issue.findUnique({
+      where: { id: cursor.parentIssueId },
+      select: { displayId: true, parentIssueId: true },
+    });
   }
 
   // Full project issue list for the nested sub-task tree (any depth)
@@ -138,11 +197,20 @@ export default async function IssuePage({ params }: PageProps) {
   // Comment author identity comes from the session
   const currentUser = await getCurrentUser();
 
-  // Assignees can be any user of the app, not just project members
-  const allUsers = await prisma.user.findMany({
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  // Assignees can only be members of this project (default-group members
+  // plus the lead). The current assignee is included even when they are no
+  // longer a member, so the select can still show their name.
+  const memberUsers = await getProjectMemberUsers(issue.project.id);
+  if (
+    issue.assigneeId &&
+    !memberUsers.some((u) => u.id === issue.assigneeId)
+  ) {
+    const currentAssignee = await prisma.user.findUnique({
+      where: { id: issue.assigneeId },
+      select: { id: true, name: true },
+    });
+    if (currentAssignee) memberUsers.push(currentAssignee);
+  }
 
   // Releases of this project, for the release tag dropdown
   const projectReleases = await prisma.release.findMany({
@@ -163,12 +231,17 @@ export default async function IssuePage({ params }: PageProps) {
     orderBy: { name: "asc" },
   });
 
-  const activeSprint = issue.sprints.find(
-    (si) => si.sprint.status === "ACTIVE" || si.sprint.status === "PLANNING"
-  );
+  // Sub-task progress across the whole (nested) subtree
+  const selfNode = subtaskNodes.get(issue.id);
+  const subtaskStats = selfNode ? countDescendants(selfNode) : null;
+
+  const isOverdue =
+    issue.dueDate != null &&
+    !DONE_STATUSES.has(issue.status) &&
+    isPastDue(issue.dueDate);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8" data-testid="issue-page">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/dashboard" className="hover:text-foreground">Projects</Link>
@@ -176,13 +249,26 @@ export default async function IssuePage({ params }: PageProps) {
         <Link href={`/project/${issue.project.key}`} className="hover:text-foreground">
           {issue.project.name}
         </Link>
+        {ancestors.map((ancestor) => (
+          <Fragment key={ancestor.displayId}>
+            <span>/</span>
+            <Link
+              href={`/issue/${ancestor.displayId}`}
+              className="font-mono hover:text-foreground"
+            >
+              {ancestor.displayId}
+            </Link>
+          </Fragment>
+        ))}
         <span>/</span>
         <span className="font-mono text-foreground">{issue.displayId}</span>
       </div>
 
-      <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_260px]">
-        {/* Main column */}
-        <div>
+      <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_280px]">
+        {/* Main column — min-w-0 lets the grid track shrink below the
+            sub-task list's intrinsic min-width so it scrolls internally
+            instead of blowing out the page on narrow viewports. */}
+        <div className="min-w-0">
           {/* Title */}
           <div className="mb-2 flex items-center gap-2">
             <TypeIcon type={issue.type} />
@@ -190,16 +276,25 @@ export default async function IssuePage({ params }: PageProps) {
           </div>
           <h1 className="font-serif text-2xl font-medium tracking-[-0.02em]">{issue.title}</h1>
 
-          {/* Parent issue */}
-          {issue.parentIssue && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Parent:{" "}
-              <Link href={`/issue/${issue.parentIssue.displayId}`} className="font-mono hover:text-primary">
-                {issue.parentIssue.displayId}
-              </Link>{" "}
-              — {issue.parentIssue.title}
-            </p>
-          )}
+          {/* Meta row */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {issue.reporter && (
+              <span>
+                Reported by{" "}
+                <span className="font-medium text-foreground">
+                  {issue.reporter.name}
+                </span>
+              </span>
+            )}
+            <span>Created {formatDate(issue.createdAt)}</span>
+            <span>Updated {formatDate(issue.updatedAt)}</span>
+            {issue.dueDate && (
+              <span className={isOverdue ? "font-medium text-danger" : undefined}>
+                {isOverdue ? "Overdue — " : "Due "}
+                {formatDate(issue.dueDate)}
+              </span>
+            )}
+          </div>
 
           {/* Labels */}
           {issue.labels.length > 0 && (
@@ -222,13 +317,25 @@ export default async function IssuePage({ params }: PageProps) {
             )}
           </section>
 
-          {/* Sub-tasks (nested tree) */}
-          {subtaskNodes.get(issue.id)?.children.length ? (
-            <section className="mt-6">
-              <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
-                Sub-tasks ({subtaskNodes.get(issue.id)!.children.length})
-              </h2>
-              <SubtaskTree nodes={subtaskNodes.get(issue.id)!.children} />
+          {/* Sub-tasks (nested tree) with progress */}
+          {subtaskStats && subtaskStats.total > 0 ? (
+            <section className="mt-6" data-testid="subtasks-section">
+              <div className="mb-2 flex items-center justify-between gap-4">
+                <h2 className="text-sm font-semibold text-muted-foreground">
+                  Sub-tasks ({selfNode!.children.length})
+                </h2>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="w-40">
+                    <MiniProgressBar
+                      pct={Math.round((subtaskStats.done / subtaskStats.total) * 100)}
+                    />
+                  </span>
+                  <span className="tabular-nums" data-testid="subtask-progress">
+                    {subtaskStats.done} of {subtaskStats.total} done
+                  </span>
+                </span>
+              </div>
+              <SubtaskTree nodes={selfNode!.children} />
             </section>
           ) : null}
 
@@ -243,67 +350,98 @@ export default async function IssuePage({ params }: PageProps) {
         {/* Sidebar */}
         <aside className="space-y-4">
           <div className="rounded-xl border bg-card p-4">
-            <h3 className="mb-1 text-sm font-semibold">Details</h3>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">Details</h3>
+              {currentUser && (
+                <IssueOptionsMenu
+                  displayId={issue.displayId}
+                  projectKey={issue.project.key}
+                  initial={{
+                    title: issue.title,
+                    description: issue.description ?? "",
+                    labels: issue.labels,
+                    storyPoints: issue.storyPoints,
+                    dueDate: issue.dueDate?.toISOString() ?? null,
+                  }}
+                />
+              )}
+            </div>
             <div className="divide-y">
-              <DetailRow label="Status">
+              <PropertyRow label="Status">
                 <StatusSelect
                   displayId={issue.displayId}
                   status={issue.status}
                   canEdit={!!currentUser}
+                  className="w-full text-xs"
                 />
-              </DetailRow>
-              <DetailRow label="Priority">
-                <PriorityLabel priority={issue.priority} />
-              </DetailRow>
-              <DetailRow label="Assignee">
+              </PropertyRow>
+              <PropertyRow label="Priority">
+                <PrioritySelect
+                  displayId={issue.displayId}
+                  priority={issue.priority}
+                  canEdit={!!currentUser}
+                />
+              </PropertyRow>
+              <PropertyRow label="Assignee">
                 <AssigneeSelect
                   displayId={issue.displayId}
                   assigneeId={issue.assigneeId}
-                  users={allUsers}
+                  users={memberUsers}
                   canEdit={!!currentUser}
+                  className="w-full text-xs"
                 />
-              </DetailRow>
-              <DetailRow label="Reporter">
+              </PropertyRow>
+              <PropertyRow label="Reporter">
                 {issue.reporter ? issue.reporter.name : "—"}
-              </DetailRow>
-              <DetailRow label="Release">
+              </PropertyRow>
+              <PropertyRow label="Release">
                 <ReleaseSelect
                   displayId={issue.displayId}
                   releaseId={issue.releaseId}
                   releases={releaseOptions}
                   canEdit={!!currentUser}
+                  className="w-full text-sm"
                 />
-              </DetailRow>
-              <DetailRow label="Repository">
+              </PropertyRow>
+              <PropertyRow label="Repository">
                 <RepositorySelect
                   displayId={issue.displayId}
                   repositoryId={issue.repositoryId}
                   repositories={projectRepositories}
                   canEdit={!!currentUser}
+                  className="w-full text-sm"
                 />
-              </DetailRow>
-              <DetailRow label="Sprint">
-                {activeSprint ? (
-                  activeSprint.sprint.name
+              </PropertyRow>
+              <PropertyRow label="Sprint">
+                {issue.sprints.length > 0 ? (
+                  <span className="flex flex-wrap gap-1.5">
+                    {issue.sprints.map((si) => (
+                      <Link
+                        key={si.sprint.id}
+                        href={`/project/${issue.project.key}?view=sprints`}
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                          SPRINT_CHIP_STYLES[si.sprint.status] ??
+                          "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {si.sprint.name}
+                      </Link>
+                    ))}
+                  </span>
                 ) : (
                   <span className="text-muted-foreground">Backlog</span>
                 )}
-              </DetailRow>
+              </PropertyRow>
               {issue.storyPoints != null && (
-                <DetailRow label="Story Points">
-                  {issue.storyPoints}
-                </DetailRow>
+                <PropertyRow label="Story Points">{issue.storyPoints}</PropertyRow>
               )}
               {issue.dueDate && (
-                <DetailRow label="Due Date">{formatDate(issue.dueDate)}</DetailRow>
+                <PropertyRow label="Due Date">
+                  <span className={isOverdue ? "font-medium text-danger" : undefined}>
+                    {formatDate(issue.dueDate)}
+                  </span>
+                </PropertyRow>
               )}
-              <DetailRow label="Project">
-                <Link href={`/project/${issue.project.key}`} className="hover:text-primary">
-                  {issue.project.icon} {issue.project.key}
-                </Link>
-              </DetailRow>
-              <DetailRow label="Created">{formatDate(issue.createdAt)}</DetailRow>
-              <DetailRow label="Updated">{formatDate(issue.updatedAt)}</DetailRow>
             </div>
           </div>
 
@@ -319,22 +457,6 @@ export default async function IssuePage({ params }: PageProps) {
             }))}
           />
 
-          {/* Danger zone */}
-          <div className="rounded-xl border border-danger/20 p-4">
-            <h3 className="mb-2 text-sm font-semibold text-danger">
-              Danger Zone
-            </h3>
-            <DeleteButton
-              endpoint={`/api/issues/${issue.displayId}`}
-              confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
-              label="Delete Issue"
-              successRedirect={`/project/${issue.project.key}`}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-danger/30 px-3.5 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
-            >
-              <TrashIcon className="h-4 w-4" aria-hidden />
-              Delete Issue
-            </DeleteButton>
-          </div>
         </aside>
       </div>
     </div>

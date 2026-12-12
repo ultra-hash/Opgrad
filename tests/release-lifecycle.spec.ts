@@ -240,7 +240,7 @@ test.describe("Release Lifecycle", () => {
     const name = `v-ui-life-${Date.now()}`;
     const release = await createRelease(page.request, name);
 
-    await page.goto("/project/DEMO/releases");
+    await page.goto("/project/DEMO?view=releases");
     const row = page.getByTestId(`release-${name}`);
     await expect(row.getByTestId(`release-status-${name}`)).toHaveText("Planned");
 

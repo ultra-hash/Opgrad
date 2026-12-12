@@ -50,7 +50,9 @@ type IssueFormInput = z.infer<typeof issueFormSchema>;
 interface NewIssueFormProps {
   projectId: string;
   projectKey: string;
-  /** All users of the app (assignees and reporters are users) */
+  /** Members of this project — the only valid assignees */
+  members: { id: string; name: string }[];
+  /** All users of the app (reporters are not restricted) */
   users: { id: string; name: string }[];
   /** Defaults the reporter field to the signed-in user */
   currentUserId: string;
@@ -86,7 +88,7 @@ const NO_RELEASE = "__none__";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export function NewIssueForm({ projectId, projectKey, users, currentUserId, parentCandidates, releases }: NewIssueFormProps) {
+export function NewIssueForm({ projectId, projectKey, members, users, currentUserId, parentCandidates, releases }: NewIssueFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -298,13 +300,16 @@ export function NewIssueForm({ projectId, projectKey, users, currentUserId, pare
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
-              {users.map((u) => (
+              {members.map((u) => (
                 <SelectItem key={u.id} value={u.id}>
                   {u.name}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Only members of this project can be assigned.
+          </p>
         </div>
       </div>
 

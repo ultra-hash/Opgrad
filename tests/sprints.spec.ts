@@ -139,7 +139,7 @@ test.describe("Sprint CRUD", () => {
     }) => {
       await apiLogin(request);
       await uiLogin(page);
-      await page.goto("/project/DEMO");
+      await page.goto("/project/DEMO?view=sprints");
 
       const name = `UI Sprint ${Date.now()}`;
 
@@ -169,7 +169,7 @@ test.describe("Sprint CRUD", () => {
 
     test("validation blocks an invalid date range", async ({ page }) => {
       await apiLogin(page.request); // browser shares the session cookie
-      await page.goto("/project/DEMO");
+      await page.goto("/project/DEMO?view=sprints");
 
       await page.getByRole("button", { name: "+ New Sprint" }).click();
       const form = page.getByTestId("sprint-form");
@@ -183,7 +183,7 @@ test.describe("Sprint CRUD", () => {
     });
 
     test("anonymous visitors see sprints read-only", async ({ page }) => {
-      await page.goto("/project/DEMO");
+      await page.goto("/project/DEMO?view=sprints");
       await expect(page.getByRole("button", { name: "+ New Sprint" })).toHaveCount(0);
       // Seeded sprint should still be visible
       await expect(page.getByText("Sprint 1 — Foundation")).toBeVisible();

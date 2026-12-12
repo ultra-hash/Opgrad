@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/utils";
 import { ReleaseIssuesTable } from "@/components/release-issues-table";
 import { statusLabel } from "@/lib/releases";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ key: string; id: string }>;
@@ -33,7 +33,7 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
       },
       issues: {
         include: {
-          assignee: { select: { name: true } },
+          assignee: { select: { id: true, name: true } },
           _count: { select: { comments: true, subtasks: true } },
         },
         orderBy: { displayId: "asc" },
@@ -51,6 +51,9 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
     notFound();
   }
 
+  // Assignees can only be project members (default group + lead)
+  const members = await getProjectMemberUsers(release.projectId);
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
@@ -61,7 +64,7 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
           {release.project.name}
         </Link>
         <span>/</span>
-        <Link href={`/project/${release.project.key}/releases`} className="hover:text-foreground">
+        <Link href={`/project/${release.project.key}?view=releases`} className="hover:text-foreground">
           Releases
         </Link>
         <span>/</span>
@@ -112,8 +115,11 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
             type: issue.type,
             status: issue.status,
             priority: issue.priority,
+            assigneeId: issue.assignee?.id ?? null,
             assigneeName: issue.assignee?.name ?? null,
           }))}
+          members={members}
+          canEdit={!!viewer}
         />
       )}
 

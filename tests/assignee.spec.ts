@@ -176,7 +176,56 @@ test.describe("Assignee Updates", () => {
     }
   });
 
-  test("new issue form offers all users as assignee and reporter", async ({
+  test("POST rejects an assignee who is not a project member", async ({
+    request,
+  }) => {
+    await apiLogin(request);
+    const email = `outsider-${Date.now()}@test.dev`;
+    const extra = await registerExtraUser("Outsider Person", email);
+    try {
+      const projects = await (await request.get("/api/projects")).json();
+      const demo = projects.find((p: { key: string }) => p.key === "DEMO");
+      const res = await request.post("/api/issues", {
+        data: {
+          projectId: demo.id,
+          title: `Outsider Assignee ${Date.now()}`,
+          assigneeId: extra.id,
+        },
+      });
+      expect(res.status()).toBe(400);
+      expect((await res.json()).error).toBe(
+        "Assignee must be a member of this project"
+      );
+    } finally {
+      await deleteUserByEmail(email);
+    }
+  });
+
+  test("PUT rejects an assignee who is not a project member", async ({
+    request,
+  }) => {
+    await apiLogin(request);
+    const email = `outsider2-${Date.now()}@test.dev`;
+    const extra = await registerExtraUser("Outsider Two", email);
+    const issue = await createThrowawayIssue(
+      request,
+      `Outsider PUT ${Date.now()}`
+    );
+    try {
+      const res = await request.put(`/api/issues/${issue.displayId}`, {
+        data: { assigneeId: extra.id },
+      });
+      expect(res.status()).toBe(400);
+      expect((await res.json()).error).toBe(
+        "Assignee must be a member of this project"
+      );
+    } finally {
+      await request.delete(`/api/issues/${issue.displayId}`);
+      await deleteUserByEmail(email);
+    }
+  });
+
+  test("new issue form offers project members as assignees", async ({
     page,
     request,
   }) => {
@@ -187,26 +236,32 @@ test.describe("Assignee Updates", () => {
       await uiLogin(page);
       await page.goto("/project/DEMO/new-issue");
 
-      // The freshly registered user shows up in both dropdowns
+      // A non-member does not show up in the assignee dropdown
       const assignee = page.locator("#assigneeId");
       await assignee.click();
-      await expect(page.getByRole("option", { name: "Extra Person", exact: true })).toHaveCount(1);
+      await expect(
+        page.getByRole("option", { name: "Extra Person", exact: true })
+      ).toHaveCount(0);
+      // Seeded project members do
+      await expect(
+        page.getByRole("option", { name: "Dev User", exact: true })
+      ).toHaveCount(1);
       await page.keyboard.press("Escape");
 
       // Reporter defaults to the signed-in user (Admin User)
       await expect(page.locator("#reporterId")).toContainText("Admin User");
 
-      // Assigning the extra person works end-to-end
+      // Assigning a member works end-to-end
       const title = `Form Assignee ${Date.now()}`;
       await page.getByLabel(/Title/i).fill(title);
       await assignee.click();
-      await page.getByRole("option", { name: "Extra Person" }).click();
+      await page.getByRole("option", { name: "Dev User" }).click();
       await page.getByRole("button", { name: "Create Issue" }).click();
       await expect(page).toHaveURL(/\/issue\/DEMO-\d+/);
 
       const issues = await (await request.get("/api/issues")).json();
       const mine = issues.find((i: { title: string }) => i.title === title);
-      expect(mine.assignee.name).toBe("Extra Person");
+      expect(mine.assignee.name).toBe("Dev User");
       // Reporter defaults to the signed-in user
       const detail = await (await request.get(`/api/issues/${mine.displayId}`)).json();
       expect(detail.reporter.name).toBe("Admin User");

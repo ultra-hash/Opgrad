@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
 import { NewIssueForm } from "@/components/new-issue-form";
 
 interface PageProps {
@@ -39,11 +39,14 @@ export default async function NewIssuePage({ params }: PageProps) {
     notFound();
   }
 
-  // Assignees and reporters can be any user of the app
-  const users = await prisma.user.findMany({
-    select: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
+  // Assignees must be members of this project; the reporter may be any user
+  const [members, users] = await Promise.all([
+    getProjectMemberUsers(project.id),
+    prisma.user.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   // Existing issues in the project can serve as parents (tree structure)
   const parentCandidates = await prisma.issue.findMany({
@@ -87,6 +90,7 @@ export default async function NewIssuePage({ params }: PageProps) {
       <NewIssueForm
         projectId={project.id}
         projectKey={project.key}
+        members={members}
         users={users}
         currentUserId={user.id}
         parentCandidates={parentCandidates}

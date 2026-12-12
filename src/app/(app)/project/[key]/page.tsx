@@ -5,20 +5,17 @@ import {
   GearSixIcon,
   GlobeHemisphereWestIcon,
   LockIcon,
-  RocketLaunchIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
-import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
-import { SprintsPanel } from "@/components/sprints-panel";
+import { SprintsPanel, type SprintData } from "@/components/sprints-panel";
+import { ReleasesPanel } from "@/components/releases-panel";
 import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
-import { IssueGroups, type IssueGroup } from "@/components/issue-groups";
-import { statusLabel } from "@/lib/releases";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ key: string }>;
@@ -58,6 +55,21 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       },
       releases: {
         orderBy: [{ releasedAt: { sort: "desc", nulls: "last" } }, { name: "asc" }],
+        include: {
+          _count: { select: { issues: true } },
+          issues: {
+            select: {
+              id: true,
+              displayId: true,
+              title: true,
+              type: true,
+              status: true,
+              priority: true,
+              assignee: { select: { id: true, name: true } },
+            },
+            orderBy: { displayId: "asc" },
+          },
+        },
       },
       _count: { select: { issues: true } },
     },
@@ -72,10 +84,18 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     notFound();
   }
 
+  // Assignees can only be project members (default group + lead)
+  const members = await getProjectMemberUsers(project.id);
+
+  // Only the project lead (or a site admin) may run the release lifecycle
+  const canManage =
+    !!currentUser &&
+    (currentUser.id === project.leadId || currentUser.role === "ADMIN");
+
   const issues = await prisma.issue.findMany({
     where: { projectId: project.id },
     include: {
-      assignee: { select: { name: true, avatarUrl: true } },
+      assignee: { select: { id: true, name: true, avatarUrl: true } },
       sprints: {
         select: { sprintId: true, sprint: { select: { id: true, name: true } } },
       },
@@ -95,6 +115,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       title: issue.title,
       status: issue.status,
       priority: issue.priority,
+      assigneeId: issue.assignee?.id ?? null,
       assigneeName: issue.assignee?.name ?? null,
       children: [],
     });
@@ -128,53 +149,50 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
     }))
     .filter((s) => s.count > 0);
 
-  // Grouped views: by release and by sprint
-  const toGroupedIssue = (i: (typeof issues)[number]): IssueGroup["issues"][number] => ({
+  // Issue rows for the sprints and releases lists, from either query shape
+  const toIssueRow = (i: {
+    id: string;
+    displayId: string;
+    type: string;
+    title: string;
+    status: string;
+    priority: string;
+    assignee: { id: string; name: string } | null;
+  }): SprintData["issues"][number] => ({
     id: i.id,
     displayId: i.displayId,
     type: i.type,
     title: i.title,
     status: i.status,
     priority: i.priority,
+    assigneeId: i.assignee?.id ?? null,
     assigneeName: i.assignee?.name ?? null,
   });
 
-  const releaseGroups: IssueGroup[] = project.releases.map((release) => ({
-    key: release.name,
-    title: release.name,
-    subtitle:
-      release.status === "RELEASED" && release.releasedAt
-        ? `Released ${formatDate(release.releasedAt)}`
-        : statusLabel(release.status),
-    issues: issues.filter((i) => i.releaseId === release.id).map(toGroupedIssue),
-  }));
-  const untaggedIssues = issues.filter((i) => !i.releaseId);
-  if (untaggedIssues.length > 0) {
-    releaseGroups.push({
-      key: "no-release",
-      title: "No release",
-      issues: untaggedIssues.map(toGroupedIssue),
-    });
-  }
-
-  const sprintGroups: IssueGroup[] = [...project.sprints]
+  const sprintData: SprintData[] = [...project.sprints]
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
     .map((sprint) => ({
-      key: sprint.id,
-      title: sprint.name,
-      subtitle: sprint.status,
+      id: sprint.id,
+      name: sprint.name,
+      status: sprint.status,
+      startDate: sprint.startDate ? sprint.startDate.toISOString() : null,
+      endDate: sprint.endDate ? sprint.endDate.toISOString() : null,
+      goal: sprint.goal,
+      issueCount: sprint._count.issues,
       issues: issues
         .filter((i) => i.sprints.some((si) => si.sprintId === sprint.id))
-        .map(toGroupedIssue),
+        .map(toIssueRow),
     }));
-  const unassignedIssues = issues.filter((i) => i.sprints.length === 0);
-  if (unassignedIssues.length > 0) {
-    sprintGroups.push({
-      key: "not-in-a-sprint",
-      title: "Not in a sprint",
-      issues: unassignedIssues.map(toGroupedIssue),
-    });
-  }
+
+  const releaseData = project.releases.map((release) => ({
+    id: release.id,
+    name: release.name,
+    description: release.description,
+    status: release.status,
+    releasedAt: release.releasedAt ? release.releasedAt.toISOString() : null,
+    issueCount: release._count.issues,
+    issues: release.issues.map(toIssueRow),
+  }));
 
   // Sidebar members come from the project's default group
   const defaultGroupMembers = project.groups[0]?.members ?? [];
@@ -219,13 +237,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
             </span>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Link
-              href={`/project/${project.key}/releases`}
-              className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              <RocketLaunchIcon className="h-3.5 w-3.5" aria-hidden />
-              Releases
-            </Link>
             <Link
               href={`/project/${project.key}/settings`}
               className="inline-flex items-center gap-1.5 rounded-md border px-3.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
@@ -273,26 +284,29 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               <h2 className="text-xl font-semibold">Issues</h2>
               {/* View switch */}
               <div className="flex rounded-md border" role="group" aria-label="Issue view">
-                {(
-                  [
-                    { label: "List", view: undefined, href: `/project/${project.key}`, first: true, last: false },
-                    { label: "Release", view: "release", href: `/project/${project.key}?view=release`, first: false, last: false },
-                    { label: "Sprints", view: "sprints", href: `/project/${project.key}?view=sprints`, first: false, last: true },
-                  ] as { label: string; view?: string; href: string; first: boolean; last: boolean }[]
-                ).map((tab) => (
-                  <Link
-                    key={tab.label}
-                    href={tab.href}
-                    aria-current={view === tab.view ? "page" : undefined}
-                    className={`px-2.5 py-1 text-xs font-medium ${
-                      view === tab.view
-                        ? "bg-muted text-foreground"
-                        : "text-muted-foreground hover:text-foreground"
-                    } ${tab.first ? "rounded-l-md" : "border-l"} ${tab.last ? "rounded-r-md" : ""}`}
-                  >
-                    {tab.label}
-                  </Link>
-                ))}
+              {(
+                [
+                  { label: "List", href: `/project/${project.key}`, active: view === undefined },
+                  { label: "Releases", href: `/project/${project.key}?view=releases`, active: view === "releases" },
+                  { label: "Sprints", href: `/project/${project.key}?view=sprints`, active: view === "sprints" },
+                  { label: "Dashboard", href: `/project/${project.key}/dashboard`, active: false },
+                ] as { label: string; href: string; active: boolean }[]
+              ).map((tab, index, tabs) => (
+                <Link
+                  key={tab.label}
+                  href={tab.href}
+                  aria-current={tab.active ? "page" : undefined}
+                  className={`px-2.5 py-1 text-xs font-medium ${
+                    tab.active
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  } ${index === 0 ? "rounded-l-md" : "border-l"} ${
+                    index === tabs.length - 1 ? "rounded-r-md" : ""
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              ))}
               </div>
             </div>
             <Link
@@ -302,7 +316,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               + New Issue
             </Link>
           </div>
-          {issues.length === 0 ? (
+          {view === "releases" ? (
+            <ReleasesPanel
+              projectId={project.id}
+              projectKey={project.key}
+              releases={releaseData}
+              canEdit={!!currentUser}
+              canManage={canManage}
+              members={members}
+            />
+          ) : issues.length === 0 ? (
             <div className="rounded-xl border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
               No issues in this project yet.{" "}
               <Link
@@ -313,12 +336,15 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               </Link>
               .
             </div>
-          ) : view === "release" ? (
-            <IssueGroups groups={releaseGroups} canEdit={!!currentUser} />
           ) : view === "sprints" ? (
-            <IssueGroups groups={sprintGroups} canEdit={!!currentUser} />
+            <SprintsPanel
+              projectId={project.id}
+              sprints={sprintData}
+              canEdit={!!currentUser}
+              members={members}
+            />
           ) : (
-            <IssueTree nodes={treeRoots} canEdit={!!currentUser} />
+            <IssueTree nodes={treeRoots} canEdit={!!currentUser} members={members} />
           )}
         </div>
 
@@ -367,21 +393,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               </ul>
             )}
           </div>
-
-          {/* Sprints */}
-          <SprintsPanel
-            projectId={project.id}
-            sprints={project.sprints.map((sprint) => ({
-              id: sprint.id,
-              name: sprint.name,
-              status: sprint.status,
-              startDate: sprint.startDate ? sprint.startDate.toISOString() : null,
-              endDate: sprint.endDate ? sprint.endDate.toISOString() : null,
-              goal: sprint.goal,
-              issueCount: sprint._count.issues,
-            }))}
-            canEdit={!!currentUser}
-          />
         </aside>
       </div>
     </div>

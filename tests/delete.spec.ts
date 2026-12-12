@@ -1,5 +1,11 @@
-import { test, expect, type APIRequestContext } from "@playwright/test";
+import { test, expect, type APIRequestContext, type Page } from "@playwright/test";
 import { apiLogin, uiLogin } from "./helpers";
+
+/** Open the kebab options menu and pick the delete action */
+async function openDeleteMenu(page: Page) {
+  await page.getByTestId("issue-options-trigger").click();
+  await page.getByTestId("menu-delete-issue").click();
+}
 
 test.describe("Delete Issue", () => {
   test("should delete an issue from its detail page", async ({ page, request }) => {
@@ -25,7 +31,7 @@ test.describe("Delete Issue", () => {
       page.getByRole("heading", { level: 1, name: title })
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /Delete Issue/i }).click();
+    await openDeleteMenu(page);
     await page.getByTestId("confirm-dialog-action").click();
 
     // Should redirect back to the project page
@@ -42,6 +48,8 @@ test.describe("Delete Issue", () => {
     request,
   }) => {
     await apiLogin(request);
+    // The danger zone is only rendered for signed-in users
+    await uiLogin(page);
 
     const projects = await (await request.get("/api/projects")).json();
     const demo = projects.find((p: { key: string }) => p.key === "DEMO");
@@ -53,7 +61,7 @@ test.describe("Delete Issue", () => {
     ).json();
 
     await page.goto(`/issue/${created.displayId}`);
-    await page.getByRole("button", { name: /Delete Issue/i }).click();
+    await openDeleteMenu(page);
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Cancel" })

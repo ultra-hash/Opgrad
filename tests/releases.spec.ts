@@ -166,7 +166,7 @@ test.describe("Releases", () => {
     await login(page.request);
     const name = `v-ui-${Date.now()}`;
 
-    await page.goto("/project/DEMO/releases");
+    await page.goto("/project/DEMO?view=releases");
     await page.getByRole("button", { name: "+ New Release" }).click();
     await page.getByLabel("Name").fill(name);
     await page.getByRole("button", { name: "Create Release" }).click();
@@ -204,16 +204,17 @@ test.describe("Releases", () => {
     await page.request.delete(`/api/issues/${issue.displayId}`);
   });
 
-  test("release detail page lists the tagged issues in one place", async ({
+  test("clicking a release expands its tagged tasks inline", async ({
     page,
   }) => {
-    await page.goto("/project/DEMO/releases");
+    await page.goto("/project/DEMO?view=releases");
     // Seeded v1.0 exists; DEMO-2 is tagged with it
-    await page.getByTestId("release-v1.0").getByRole("link").click();
+    await page.getByTestId("release-toggle-v1.0").click();
 
-    await expect(page.getByRole("heading", { name: "v1.0", exact: true })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "User Authentication" })
+      page
+        .getByTestId("release-v1.0")
+        .getByRole("link", { name: "User Authentication" })
     ).toBeVisible();
   });
 

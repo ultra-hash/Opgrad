@@ -224,10 +224,13 @@ async function main() {
     issueIds.set(issue.displayId, saved.id);
   }
 
-  // Now update parent issue references
+  // Now update parent issue references. The seed data encodes parents as
+  // "<displayId>-placeholder"; resolve them to the real display id.
   for (const issue of issues) {
     if (issue.parentIssueId) {
-      const parentId = issueIds.get(issue.parentIssueId);
+      const parentId = issueIds.get(
+        issue.parentIssueId.replace(/-placeholder$/, "")
+      );
       if (parentId) {
         await prisma.issue.update({
           where: { displayId: issue.displayId },
