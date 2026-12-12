@@ -26,9 +26,4 @@ test.describe('Home Page', () => {
     await uiLogin(page);
     await expect(page.locator('h2', { hasText: 'Projects' })).toBeVisible();
   });
-
-  test('should show a Recent Issues section', async ({ page }) => {
-    await uiLogin(page);
-    await expect(page.locator('h2', { hasText: 'Recent Issues' })).toBeVisible();
-  });
 });

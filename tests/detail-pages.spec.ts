@@ -23,26 +23,54 @@ test.describe("Project Detail Page", () => {
 });
 
 test.describe("Issue Detail Page", () => {
-  test("should navigate from home issues table to issue page", async ({ page, request }) => {
-    await uiLogin(page);
-    // The dashboard's recent-issues table shows only the 10 most recently
-    // updated issues and concurrent specs constantly touch issues, so pin
-    // DEMO-1 to the top with a no-op update before reading the dashboard.
-    await apiLogin(request);
-    const current = await (await request.get("/api/issues/DEMO-1")).json();
-    await request.put(`/api/issues/DEMO-1`, { data: { title: current.title } });
+  test("should navigate from dashboard my-work list to issue page", async ({
+    page,
+    request,
+  }) => {
+    // Sign in as the seeded dev user so the throwaway issue shows up under
+    // "My open work" on the dashboard (the recent-issues table is gone)
+    const DEV_EMAIL = "dev@opgrad.dev";
+    await apiLogin(request, DEV_EMAIL);
+    const { user: me } = await (await request.get("/api/auth/me")).json();
 
-    await page.goto("/dashboard");
-    // Click a link to the seeded DEMO-1 issue (stable data — ephemeral test
-    // issues created/deleted by other specs also match /issue/DEMO-*)
-    await page.locator('a[href="/issue/DEMO-1"]').first().click();
-    await expect(page).toHaveURL("/issue/DEMO-1");
-    // Issue details sidebar should render
-    await expect(page.getByRole("heading", { name: "Details" })).toBeVisible();
-    await expect(page.getByText("Priority")).toBeVisible();
-    await expect(page.getByText("Reporter")).toBeVisible();
-    // Breadcrumb back to project
-    await expect(page.locator('a[href^="/project/"]').first()).toBeVisible();
+    // Create a throwaway issue assigned to the signed-in user
+    const projects = await (await request.get("/api/projects")).json();
+    const demo = projects.find((p: { key: string }) => p.key === "DEMO");
+    expect(demo).toBeDefined();
+    const title = `My Work ${Date.now()}`;
+    const created = await (
+      await request.post("/api/issues", {
+        data: {
+          projectId: demo.id,
+          title,
+          type: "TASK",
+          assigneeId: me.id,
+        },
+      })
+    ).json();
+    expect(created.displayId).toBeTruthy();
+
+    try {
+      await uiLogin(page, DEV_EMAIL);
+      await page.goto("/dashboard");
+      await page
+        .locator(`a[href="/issue/${created.displayId}"]`)
+        .first()
+        .click();
+      await expect(page).toHaveURL(`/issue/${created.displayId}`);
+      // Issue details sidebar should render
+      await expect(
+        page.getByRole("heading", { name: "Details" })
+      ).toBeVisible();
+      await expect(page.getByText("Priority")).toBeVisible();
+      await expect(page.getByText("Reporter")).toBeVisible();
+      // Breadcrumb back to project
+      await expect(
+        page.locator('a[href^="/project/"]').first()
+      ).toBeVisible();
+    } finally {
+      await request.delete(`/api/issues/${created.displayId}`);
+    }
   });
 
   test("issue page links back to its project via breadcrumb", async ({ page }) => {

@@ -19,15 +19,10 @@ import {
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { visibleProjectFilter } from "@/lib/projects";
-import { formatDate, formatRelativeTime, truncate } from "@/lib/utils";
-import {
+import { formatRelativeTime, truncate } from "@/lib/utils";import {
   StatusBadge,
   TypeIcon,
   PriorityDot,
-  AssigneeChip,
-  LIST_WIDTHS,
-  LIST_LIMIT,
-  LIST_MIN_WIDTH,
 } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
 import { ProjectIcon } from "@/components/project-icon";
@@ -39,14 +34,10 @@ import { ProjectIcon } from "@/components/project-icon";
 //   1. Stats across every project the user can see
 //   2. A merged activity timeline (comments, field changes, releases)
 //   3. The user's own open work
-//   4. Projects and recent issues (as before)
+//   4. Projects
 //
 // Every query is scoped through visibleProjectFilter() so private projects
 // stay private.
-
-/** Sticky table header cell: solid surface so rows scroll beneath it. */
-const TH =
-  "sticky top-0 z-10 bg-muted px-4 py-2.5 text-left font-medium text-muted-foreground";
 
 /** Minimal structural type for a Phosphor icon component. */
 type IconComponent = ComponentType<{
@@ -314,7 +305,6 @@ export default async function DashboardPage() {
 
   const [
     projects,
-    recentIssues,
     statusGroups,
     projectCount,
     activeSprints,
@@ -333,16 +323,6 @@ export default async function DashboardPage() {
       },
       orderBy: { updatedAt: "desc" },
       take: 10,
-    }),
-    prisma.issue.findMany({
-      where: { project: visible },
-      include: {
-        project: { select: { key: true, name: true } },
-        assignee: { select: { name: true, avatarUrl: true } },
-        _count: { select: { subtasks: true, comments: true } },
-      },
-      orderBy: { updatedAt: "desc" },
-      take: LIST_LIMIT,
     }),
     prisma.issue.groupBy({
       by: ["status"],
@@ -575,79 +555,6 @@ export default async function DashboardPage() {
             {projects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
-          </div>
-        )}
-      </div>
-
-      {/* Recent Issues */}
-      <div>
-        <h2 className="mb-4 text-xl font-semibold">Recent Issues</h2>
-        {recentIssues.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No issues created yet.</p>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border">
-            <table className={`w-full text-sm ${LIST_MIN_WIDTH}`}>
-              <thead>
-                <tr>
-                  <th className={`${TH} ${LIST_WIDTHS.id}`}>ID</th>
-                  <th className={`${TH} ${LIST_WIDTHS.type}`}>Type</th>
-                  <th className={TH}>Title</th>
-                  <th className={`${TH} ${LIST_WIDTHS.id}`}>Project</th>
-                  <th className={`${TH} ${LIST_WIDTHS.priority}`}>Priority</th>
-                  <th className={`${TH} ${LIST_WIDTHS.assignee}`}>Assignee</th>
-                  <th className={`${TH} ${LIST_WIDTHS.status}`}>Status</th>
-                  <th className={`${TH} ${LIST_WIDTHS.priority}`}>Updated</th>
-                  <th className={`${TH} w-12`} aria-label="Actions" />
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {recentIssues.map((issue) => (
-                  <tr key={issue.id} className="hover:bg-muted/30">
-                    <td className={`px-4 py-2.5 font-mono text-xs text-muted-foreground ${LIST_WIDTHS.id}`}>
-                      <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
-                        {issue.displayId}
-                      </Link>
-                    </td>
-                    <td className={`px-4 py-2.5 ${LIST_WIDTHS.type}`}>
-                      <TypeIcon type={issue.type} />
-                    </td>
-                    <td className="px-4 py-2.5 font-medium">
-                      <Link href={`/issue/${issue.displayId}`} className="hover:text-primary">
-                        {issue.title}
-                      </Link>
-                    </td>
-                    <td className={`px-4 py-2.5 text-muted-foreground ${LIST_WIDTHS.id}`}>
-                      {issue.project.key}
-                    </td>
-                    <td className={`px-4 py-2.5 ${LIST_WIDTHS.priority}`}>
-                      <div className="flex items-center gap-1.5">
-                        <PriorityDot priority={issue.priority} />
-                        <span className="truncate text-xs">{issue.priority}</span>
-                      </div>
-                    </td>
-                    <td className={`px-4 py-2.5 ${LIST_WIDTHS.assignee}`}>
-                      <AssigneeChip name={issue.assignee?.name ?? null} />
-                    </td>
-                    <td className={`px-4 py-2.5 ${LIST_WIDTHS.status}`}>
-                      <StatusBadge status={issue.status} />
-                    </td>
-                    <td className={`px-4 py-2.5 text-xs text-muted-foreground ${LIST_WIDTHS.priority}`}>
-                      {formatDate(issue.updatedAt)}
-                    </td>
-                    <td className="w-12 px-4 py-2.5 text-right">
-                      <DeleteButton
-                        endpoint={`/api/issues/${issue.displayId}`}
-                        confirmMessage={`Delete issue ${issue.displayId}?\n\nThis permanently deletes the issue and all of its comments and sub-tasks. This cannot be undone.`}
-                        label={`Delete ${issue.displayId}`}
-                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-50"
-                      >
-                        <TrashIcon className="h-4 w-4" aria-hidden />
-                      </DeleteButton>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         )}
       </div>
