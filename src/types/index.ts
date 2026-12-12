@@ -43,6 +43,7 @@ export const createIssueSchema = z.object({
   reporterId: z.uuid().optional(),
   labels: z.array(z.string()).default([]),
   releaseId: z.uuid().optional(),
+  repositoryId: z.uuid().optional(),
   storyPoints: z.number().int().positive().optional(),
   dueDate: z.iso.datetime().optional(),
   sortOrder: z.number().default(0),

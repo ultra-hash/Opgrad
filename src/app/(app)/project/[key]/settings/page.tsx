@@ -142,7 +142,8 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
           <h2 className="mb-1 text-lg font-semibold">Repositories</h2>
           <p className="mb-4 text-sm text-muted-foreground">
             Source code repositories for this project. A repository can belong
-            to another project and be linked here for shared work.
+            to another project and be linked here for shared work. Mark one as
+            the default to pre-select it when creating issues.
           </p>
           <RepositoriesPanel
             projectId={project.id}
@@ -164,6 +165,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
               linkedProjectKeys: repo.links.map((l) => l.project.key),
               homeProjectKey: repo.homeProject?.key ?? null,
             }))}
+            defaultRepositoryId={project.defaultRepositoryId}
             canManage={canManage}
           />
         </section>

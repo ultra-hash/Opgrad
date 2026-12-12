@@ -87,6 +87,8 @@ model Repository {
 
   links  ProjectRepository[]
   issues Issue[]
+  // Projects for which this repo is the pre-selected default on new issues
+  defaultForProjects Project[] @relation("ProjectDefaultRepository")
 
   @@index([homeProjectId])
 }
@@ -182,6 +184,10 @@ model Project {
   releases   Release[]
   repositoryLinks       ProjectRepository[]
   homeRepositories      Repository[] @relation("RepoHome")
+
+  // Repository pre-selected when creating issues in this project
+  defaultRepositoryId String?
+  defaultRepository   Repository? @relation("ProjectDefaultRepository", fields: [defaultRepositoryId], references: [id], onDelete: SetNull)
 
   @@index([key])
   @@index([status])

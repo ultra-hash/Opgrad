@@ -35,6 +35,7 @@ const issueFormSchema = z.object({
   reporterId: z.string(),
   parentIssueId: z.string(),
   releaseId: z.string(),
+  repositoryId: z.string(),
   labelsText: z.string(),
   storyPoints: z
     .string()
@@ -60,6 +61,10 @@ interface NewIssueFormProps {
   parentCandidates: { id: string; displayId: string; title: string; type: string }[];
   /** Pre-created releases of this project */
   releases: { id: string; name: string }[];
+  /** Repositories linked to this project */
+  repositories: { id: string; name: string; provider: string }[];
+  /** Pre-selected repository for new issues (from project settings) */
+  defaultRepositoryId: string | null;
 }
 
 const TYPE_OPTIONS = [
@@ -85,12 +90,24 @@ const UNASSIGNED = "__unassigned__";
 const UNSPECIFIED = "__unspecified__";
 const NO_PARENT = "__none__";
 const NO_RELEASE = "__none__";
+const NO_REPOSITORY = "__none__";
+
+const PROVIDER_LABELS: Record<string, string> = {
+  GITHUB: "GitHub",
+  FORGEJO: "Forgejo",
+};
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export function NewIssueForm({ projectId, projectKey, members, users, currentUserId, parentCandidates, releases }: NewIssueFormProps) {
+export function NewIssueForm({ projectId, projectKey, members, users, currentUserId, parentCandidates, releases, repositories, defaultRepositoryId }: NewIssueFormProps) {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+
+  // Pre-select the project's default repository when it is still linked
+  const initialRepository =
+    defaultRepositoryId && repositories.some((r) => r.id === defaultRepositoryId)
+      ? defaultRepositoryId
+      : NO_REPOSITORY;
 
   const {
     register,
@@ -111,6 +128,7 @@ export function NewIssueForm({ projectId, projectKey, members, users, currentUse
       reporterId: currentUserId,
       parentIssueId: NO_PARENT,
       releaseId: NO_RELEASE,
+      repositoryId: initialRepository,
       labelsText: "",
       storyPoints: "",
       dueDate: "",
@@ -124,6 +142,7 @@ export function NewIssueForm({ projectId, projectKey, members, users, currentUse
   const reporterId = watch("reporterId");
   const parentIssueId = watch("parentIssueId");
   const releaseId = watch("releaseId");
+  const repositoryId = watch("repositoryId");
 
   async function onSubmit(data: IssueFormInput) {
     setServerError(null);
@@ -143,6 +162,8 @@ export function NewIssueForm({ projectId, projectKey, members, users, currentUse
           reporterId: data.reporterId === UNSPECIFIED ? undefined : data.reporterId,
           parentIssueId: data.parentIssueId === NO_PARENT ? undefined : data.parentIssueId,
           releaseId: data.releaseId === NO_RELEASE ? undefined : data.releaseId,
+          repositoryId:
+            data.repositoryId === NO_REPOSITORY ? undefined : data.repositoryId,
           labels: data.labelsText
             .split(",")
             .map((l) => l.trim())
@@ -383,6 +404,32 @@ export function NewIssueForm({ projectId, projectKey, members, users, currentUse
           </p>
         </div>
       </div>
+
+      {/* Repository */}
+      {repositories.length > 0 && (
+        <div className="grid gap-6 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="repositoryId">Repository</Label>
+            <Select value={repositoryId} onValueChange={(v) => setValue("repositoryId", v)}>
+              <SelectTrigger id="repositoryId" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_REPOSITORY}>No repository</SelectItem>
+                {repositories.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.name} · {PROVIDER_LABELS[r.provider] ?? r.provider}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Defaults to the project&apos;s default repository; you can change
+              it on the issue later.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Labels / Story Points / Due Date */}
       <div className="grid gap-6 sm:grid-cols-3">

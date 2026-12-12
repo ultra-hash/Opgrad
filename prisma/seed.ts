@@ -319,6 +319,18 @@ async function main() {
     });
   }
 
+  // opgrad-web is the demo project's default repository
+  const defaultRepo = await prisma.repository.findFirst({
+    where: { name: "opgrad-web" },
+    select: { id: true },
+  });
+  if (defaultRepo) {
+    await prisma.project.update({
+      where: { id: project.id },
+      data: { defaultRepositoryId: defaultRepo.id },
+    });
+  }
+
   // Tag a couple of issues with their repository
   const repoTag = [
     { displayId: "DEMO-1", repo: "opgrad-web" },

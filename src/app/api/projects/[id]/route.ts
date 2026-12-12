@@ -10,6 +10,7 @@ const updateSchema = z.object({
   icon: z.string().max(50).nullable().optional(),
   leadId: z.uuid().nullable().optional(),
   isPublic: z.boolean().optional(),
+  defaultRepositoryId: z.uuid().nullable().optional(),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
 });
 
@@ -65,12 +66,35 @@ export async function PUT(
       return NextResponse.json({ error: parsed.error.issues }, { status: 400 });
     }
 
-    const project = await prisma.project.update({
+    const project = await prisma.project.findUnique({ where: { id } });
+    if (!project) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    // The default repository must be a repository linked into the project
+    if (parsed.data.defaultRepositoryId) {
+      const link = await prisma.projectRepository.findUnique({
+        where: {
+          projectId_repositoryId: {
+            projectId: id,
+            repositoryId: parsed.data.defaultRepositoryId,
+          },
+        },
+      });
+      if (!link) {
+        return NextResponse.json(
+          { error: "Repository must be linked to this project" },
+          { status: 400 }
+        );
+      }
+    }
+
+    const updated = await prisma.project.update({
       where: { id },
       data: parsed.data,
     });
 
-    return NextResponse.json(project);
+    return NextResponse.json(updated);
   } catch {
     return NextResponse.json({ error: "Failed to update project" }, { status: 500 });
   }

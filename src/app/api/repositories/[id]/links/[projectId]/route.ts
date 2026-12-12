@@ -42,6 +42,12 @@ export async function DELETE(_req: Request, { params }: RouteContext) {
       data: { repositoryId: null },
     });
 
+    // An unlinked repo cannot stay the project's pre-selected default
+    await prisma.project.updateMany({
+      where: { id: projectId, defaultRepositoryId: id },
+      data: { defaultRepositoryId: null },
+    });
+
     await prisma.projectRepository.delete({
       where: { projectId_repositoryId: { projectId, repositoryId: id } },
     });

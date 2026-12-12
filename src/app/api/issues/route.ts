@@ -79,6 +79,24 @@ export async function POST(req: Request) {
       );
     }
 
+    // Tagging rule (same as updates): the repo must be linked into the project
+    if (parsed.data.repositoryId) {
+      const link = await prisma.projectRepository.findUnique({
+        where: {
+          projectId_repositoryId: {
+            projectId: parsed.data.projectId,
+            repositoryId: parsed.data.repositoryId,
+          },
+        },
+      });
+      if (!link) {
+        return NextResponse.json(
+          { error: "Repository is not linked to this project" },
+          { status: 400 }
+        );
+      }
+    }
+
     // Generate display ID: highest existing issue number + 1
     // (count-based numbering would collide after deletions).
     // Retry on unique-constraint violations from concurrent creates.

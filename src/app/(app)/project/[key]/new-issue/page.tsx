@@ -62,6 +62,13 @@ export default async function NewIssuePage({ params }: PageProps) {
     orderBy: { name: "asc" },
   });
 
+  // Repositories linked to the project — the default one is pre-selected
+  const linkedRepositories = await prisma.projectRepository.findMany({
+    where: { projectId: project.id },
+    select: { repository: { select: { id: true, name: true, provider: true } } },
+    orderBy: { addedAt: "asc" },
+  });
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
@@ -95,6 +102,8 @@ export default async function NewIssuePage({ params }: PageProps) {
         currentUserId={user.id}
         parentCandidates={parentCandidates}
         releases={releases}
+        repositories={linkedRepositories.map((l) => l.repository)}
+        defaultRepositoryId={project.defaultRepositoryId}
       />
     </div>
   );
