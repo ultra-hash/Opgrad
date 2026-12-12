@@ -30,6 +30,7 @@ import {
   LIST_MIN_WIDTH,
 } from "@/components/issue-badges";
 import { DeleteButton } from "@/components/delete-button";
+import { ProjectIcon } from "@/components/project-icon";
 
 // ─── Dashboard: everything the team says and does, in one place ─────────────
 //
@@ -228,7 +229,7 @@ function ProjectCard({ project }: { project: ProjectCardData }) {
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-3">
           {project.icon ? (
-            <span className="text-2xl">{project.icon}</span>
+            <ProjectIcon icon={project.icon} className="text-2xl" />
           ) : (
             <FolderIcon className="h-6 w-6 text-muted-foreground" weight="fill" aria-hidden />
           )}

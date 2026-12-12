@@ -77,6 +77,66 @@ test.describe("Project Settings", () => {
     }
   });
 
+  test("icon is chosen from a picker instead of free text", async ({
+    page,
+    request,
+  }) => {
+    await apiLogin(request);
+    const unique = Date.now();
+    const project = await createProject(
+      request,
+      `Icon Picker ${unique}`,
+      `I${unique % 100000}`
+    );
+    try {
+      await uiLogin(page);
+      await page.goto(`/project/${project.key}/settings`);
+
+      // The free-text icon input is gone — the picker is in its place
+      await expect(page.getByTestId("icon-picker")).toBeVisible();
+      await expect(page.getByRole("radio", { name: "Rocket" })).toHaveCount(1);
+
+      // Each picker button shows its label in a tooltip on hover
+      await page.getByTestId("icon-option-rocket").hover();
+      await expect(
+        page.getByRole("tooltip", { name: "Rocket" })
+      ).toBeVisible();
+      await page.getByTestId("icon-option-rocket").click();
+      // Selecting another option moves the selection
+      const form = page.getByTestId("project-settings");
+      await form.getByTestId("icon-option-none").click();
+      await form.getByTestId("icon-option-rocket").click();
+      await expect(
+        form.getByTestId("icon-option-rocket")
+      ).toHaveAttribute("aria-checked", "true");
+      await form.getByRole("button", { name: "Save Settings" }).click();
+      await expect(page.getByTestId("settings-saved")).toBeVisible();
+
+      // The project page and the dashboard card render the chosen glyph
+      await page.goto(`/project/${project.key}`);
+      await expect(
+        page.locator('[data-testid="project-icon"][data-icon="rocket"] svg')
+      ).toBeVisible();
+      await page.goto("/dashboard");
+      await expect(
+        page
+          .locator('[data-testid="project-icon"][data-icon="rocket"] svg')
+          .first()
+      ).toBeVisible();
+
+      // Clearing it falls back to the default folder glyph
+      await page.goto(`/project/${project.key}/settings`);
+      await page.getByTestId("icon-option-none").click();
+      await form.getByRole("button", { name: "Save Settings" }).click();
+      // Wait for the PUT to land before navigating away
+      await expect(page.getByTestId("settings-saved")).toBeVisible();
+      await page.goto(`/project/${project.key}`);
+      await expect(page.getByTestId("project-icon")).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/projects/${project.id}`);
+    }
+  });
+
   test("anonymous visitors see settings read-only", async ({ page }) => {
     await page.goto("/project/DEMO/settings");
     await expect(page.getByTestId("settings-saved")).toHaveCount(0);

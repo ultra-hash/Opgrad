@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/ssr";
 import { nextSort, type SortField, type SortState } from "@/lib/issue-sort";
 
@@ -15,7 +16,7 @@ export function SortButton({
   label: string;
   field: SortField;
   sort: SortState | null;
-  onSort: (next: SortState) => void;
+  onSort: Dispatch<SetStateAction<SortState | null>>;
 }) {
   const active = sort?.field === field;
   return (

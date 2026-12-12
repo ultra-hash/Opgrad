@@ -10,11 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { IconPicker } from "@/components/icon-picker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function NewProjectForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  // Icon comes from the picker, not a text field
+  const [iconKey, setIconKey] = useState("");
 
   const {
     register,
@@ -22,7 +25,7 @@ export function NewProjectForm() {
     formState: { errors, isSubmitting },
   } = useForm<CreateProjectInput>({
     resolver: zodResolver(createProjectSchema),
-    defaultValues: { key: "", name: "", description: "", icon: "" },
+    defaultValues: { key: "", name: "", description: "" },
   });
 
   async function onSubmit(data: CreateProjectInput) {
@@ -35,7 +38,7 @@ export function NewProjectForm() {
           key: data.key,
           name: data.name,
           description: data.description || undefined,
-          icon: data.icon || undefined,
+          icon: iconKey || undefined,
         }),
       });
 
@@ -113,19 +116,10 @@ export function NewProjectForm() {
 
       {/* Icon */}
       <div>
-        <Label htmlFor="icon" className="mb-1.5 block">
+        <Label className="mb-1.5 block">
           Icon <span className="text-xs text-muted-foreground">(optional)</span>
         </Label>
-        <Input
-          id="icon"
-          type="text"
-          placeholder="Shown next to the project name"
-          aria-invalid={!!errors.icon}
-          {...register("icon")}
-        />
-        {errors.icon && (
-          <p className="mt-1 text-xs text-danger">{errors.icon.message}</p>
-        )}
+        <IconPicker value={iconKey} onChange={setIconKey} />
       </div>
 
       {/* Description */}

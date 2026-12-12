@@ -5,12 +5,11 @@ import {
   GearSixIcon,
   GlobeHemisphereWestIcon,
   LockIcon,
-  TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { StatusBadge } from "@/components/issue-badges";
-import { DeleteButton } from "@/components/delete-button";
+import { ProjectIcon } from "@/components/project-icon";
 import { SprintsPanel, type SprintData } from "@/components/sprints-panel";
 import { ReleasesPanel } from "@/components/releases-panel";
 import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
@@ -208,7 +207,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
       <div className="mt-4 mb-8">
         <div className="flex flex-wrap items-center gap-3">
           {project.icon ? (
-            <span className="text-4xl">{project.icon}</span>
+            <ProjectIcon icon={project.icon} className="text-4xl" />
           ) : (
             <FolderIcon className="h-9 w-9 text-muted-foreground" weight="fill" aria-hidden />
           )}
@@ -244,16 +243,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               <GearSixIcon className="h-3.5 w-3.5" aria-hidden />
               Settings
             </Link>
-            <DeleteButton
-              endpoint={`/api/projects/${project.id}`}
-              confirmMessage={`Delete project "${project.name}" (${project.key})?\n\nThis permanently deletes the project and all of its ${project._count.issues} issues, sprints, and boards. This cannot be undone.`}
-              label="Delete Project"
-              successRedirect="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-md border border-danger/30 px-3.5 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
-            >
-              <TrashIcon className="h-4 w-4" aria-hidden />
-              Delete Project
-            </DeleteButton>
           </div>
         </div>
 

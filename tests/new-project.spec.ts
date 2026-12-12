@@ -44,11 +44,22 @@ test.describe("New Project Page", () => {
     await page
       .getByLabel(/Description/i)
       .fill("Created by Playwright e2e test");
+    // Icon is chosen from the picker, not free text
+    await expect(page.getByTestId("icon-picker")).toBeVisible();
+    await page.getByTestId("icon-option-rocket").click();
     await page.getByRole("button", { name: /Create Project/i }).click();
 
-    await expect(page).toHaveURL("/dashboard");
+    // The client-side navigation to the dashboard can lag behind the API
+    // write under parallel dev-server load; give it generous time.
+    await page.waitForURL("**/dashboard", { timeout: 15000 });
     await expect(
       page.getByRole("heading", { name: `E2E Test ${key}` })
+    ).toBeVisible({ timeout: 15000 });
+    // The picked icon renders on the dashboard card
+    await expect(
+      page
+        .locator('[data-testid="project-icon"][data-icon="rocket"]')
+        .first()
     ).toBeVisible();
 
     // Cleanup

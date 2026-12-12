@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { IconPicker } from "@/components/icon-picker";
 
 const settingsSchema = z.object({
   name: z.string().min(1, "Name is required").max(200),
   description: z.string().max(1000),
-  icon: z.string().max(50),
 });
 
 type SettingsValues = z.infer<typeof settingsSchema>;
@@ -88,12 +88,14 @@ export function ProjectSettingsForm({
     defaultValues: {
       name: projectName,
       description: description ?? "",
-      icon: icon ?? "",
     },
   });
 
   // Visibility is managed outside react-hook-form (not a text input)
   const [visibility, setVisibility] = useState(isPublic);
+  // Same for the icon picker; legacy free-text values stay untouched until
+  // the user picks something
+  const [iconKey, setIconKey] = useState(icon ?? "");
 
   async function onSubmit(data: SettingsValues) {
     setServerError(null);
@@ -105,7 +107,7 @@ export function ProjectSettingsForm({
         body: JSON.stringify({
           name: data.name,
           description: data.description || null,
-          icon: data.icon || null,
+          icon: iconKey || null,
           isPublic: visibility,
         }),
       });
@@ -157,25 +159,19 @@ export function ProjectSettingsForm({
       className="space-y-4"
       data-testid="project-settings"
     >
-      <div className="grid gap-6 sm:grid-cols-[80px_1fr]">
-        <div>
-          <Label htmlFor="icon" className="mb-1.5 block">
-            Icon
-          </Label>
-          <Input id="icon" aria-invalid={!!errors.icon} {...register("icon")} />
-          {errors.icon && (
-            <p className="mt-1 text-xs text-danger">{errors.icon.message}</p>
-          )}
-        </div>
-        <div>
-          <Label htmlFor="name" className="mb-1.5 block">
-            Name
-          </Label>
-          <Input id="name" aria-invalid={!!errors.name} {...register("name")} />
-          {errors.name && (
-            <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
-          )}
-        </div>
+      <div>
+        <Label htmlFor="name" className="mb-1.5 block">
+          Name
+        </Label>
+        <Input id="name" aria-invalid={!!errors.name} {...register("name")} />
+        {errors.name && (
+          <p className="mt-1 text-xs text-danger">{errors.name.message}</p>
+        )}
+      </div>
+
+      <div>
+        <Label className="mb-1.5 block">Icon</Label>
+        <IconPicker value={iconKey} onChange={setIconKey} />
       </div>
 
       <div>

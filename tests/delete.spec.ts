@@ -34,8 +34,9 @@ test.describe("Delete Issue", () => {
     await openDeleteMenu(page);
     await page.getByTestId("confirm-dialog-action").click();
 
-    // Should redirect back to the project page
-    await expect(page).toHaveURL(`/project/${demo.key}`);
+    // Should redirect back to the project page; the client-side push can
+    // lag behind the DELETE under parallel dev-server load
+    await page.waitForURL(`**/project/${demo.key}`, { timeout: 15000 });
     await expect(page.getByText(title)).toHaveCount(0);
 
     // Assert by title: displayIds can be reused by parallel tests after deletes
@@ -88,22 +89,40 @@ test.describe("Delete Project", () => {
     return res.json() as Promise<{ id: string; key: string }>;
   }
 
-  test("should delete a project from the project page", async ({ page, request }) => {
+  test("should delete a project from the project settings page", async ({ page, request }) => {
     await apiLogin(request);
     await uiLogin(page);
     const name = `Delete Me ${Date.now()}`;
     const project = await createTestProject(request, name);
 
-    await page.goto(`/project/${project.key}`);
+    await page.goto(`/project/${project.key}/settings`);
     await page.getByRole("button", { name: /Delete Project/i }).click();
     await page.getByTestId("confirm-dialog-action").click();
 
-    // Redirected to dashboard, project gone
-    await expect(page).toHaveURL("/dashboard");
+    // Redirected to dashboard, project gone; the client-side push can lag
+    // behind the DELETE under parallel dev-server load
+    await page.waitForURL("**/dashboard", { timeout: 15000 });
     await expect(page.getByRole("heading", { name })).toHaveCount(0);
 
     const projects = await (await request.get("/api/projects")).json();
     expect(projects.find((p: { key: string }) => p.key === project.key)).toBeUndefined();
+  });
+
+  test("project page no longer carries the delete control", async ({ page }) => {
+    await uiLogin(page);
+    await page.goto("/project/DEMO");
+    await expect(
+      page.getByRole("button", { name: /Delete Project/i })
+    ).toHaveCount(0);
+  });
+
+  test("settings danger zone is hidden from anonymous visitors", async ({
+    page,
+  }) => {
+    await page.goto("/project/DEMO/settings");
+    await expect(
+      page.getByRole("button", { name: /Delete Project/i })
+    ).toHaveCount(0);
   });
 
   test("should delete a project from the home page card", async ({ page, request }) => {

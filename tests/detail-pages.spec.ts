@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { uiLogin } from "./helpers";
+import { apiLogin, uiLogin } from "./helpers";
 
 test.describe("Project Detail Page", () => {
   test("should navigate from home project card to project page", async ({ page }) => {
@@ -23,8 +23,15 @@ test.describe("Project Detail Page", () => {
 });
 
 test.describe("Issue Detail Page", () => {
-  test("should navigate from home issues table to issue page", async ({ page }) => {
+  test("should navigate from home issues table to issue page", async ({ page, request }) => {
     await uiLogin(page);
+    // The dashboard's recent-issues table shows only the 10 most recently
+    // updated issues and concurrent specs constantly touch issues, so pin
+    // DEMO-1 to the top with a no-op update before reading the dashboard.
+    await apiLogin(request);
+    const current = await (await request.get("/api/issues/DEMO-1")).json();
+    await request.put(`/api/issues/DEMO-1`, { data: { title: current.title } });
+
     await page.goto("/dashboard");
     // Click a link to the seeded DEMO-1 issue (stable data — ephemeral test
     // issues created/deleted by other specs also match /issue/DEMO-*)

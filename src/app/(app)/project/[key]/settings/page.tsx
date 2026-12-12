@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { canViewProject } from "@/lib/projects";
+import { DeleteButton } from "@/components/delete-button";
 import { ProjectSettingsForm } from "@/components/project-settings-form";
 import { GroupsPanel } from "@/components/groups-panel";
 import { RepositoriesPanel } from "@/components/repositories-panel";
@@ -35,6 +37,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
           },
         },
       },
+      _count: { select: { issues: true } },
     },
   });
 
@@ -72,7 +75,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
     }),
   ]);
 
-  const canManageRepositories =
+  const canManage =
     !!currentUser &&
     (project.leadId === currentUser.id || currentUser.role === "ADMIN");
 
@@ -161,9 +164,32 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
               linkedProjectKeys: repo.links.map((l) => l.project.key),
               homeProjectKey: repo.homeProject?.key ?? null,
             }))}
-            canManage={canManageRepositories}
+            canManage={canManage}
           />
         </section>
+
+        {/* Danger zone — deleting the project requires manage access */}
+        {canManage && (
+          <section className="rounded-xl border border-danger/20 p-6">
+            <h2 className="mb-1 text-lg font-semibold text-danger">
+              Danger Zone
+            </h2>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Deleting a project permanently removes it and all of its{" "}
+              {project._count.issues} issues, sprints, boards, and comments.
+            </p>
+            <DeleteButton
+              endpoint={`/api/projects/${project.id}`}
+              confirmMessage={`Delete project "${project.name}" (${project.key})?\n\nThis permanently deletes the project and all of its ${project._count.issues} issues, sprints, and boards. This cannot be undone.`}
+              label="Delete Project"
+              successRedirect="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-md border border-danger/30 px-3.5 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:opacity-50"
+            >
+              <TrashIcon className="h-4 w-4" aria-hidden />
+              Delete Project
+            </DeleteButton>
+          </section>
+        )}
       </div>
     </div>
   );
