@@ -39,12 +39,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
 
       <LoginForm nextPath={nextPath} />
 
-      <p className="mt-6 text-center font-mono text-xs text-muted-foreground">
-        Demo accounts: admin@opgrad.dev / dev@opgrad.dev / designer@opgrad.dev
-        — password: <span className="text-foreground">password</span>
-      </p>
-
-      <p className="mt-2 text-center text-sm text-muted-foreground sm:hidden">
+      <p className="mt-6 text-center text-sm text-muted-foreground sm:hidden">
         <Link href="/dashboard" className="hover:text-foreground">
           ← Back to Projects
         </Link>
