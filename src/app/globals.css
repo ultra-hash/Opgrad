@@ -1,0 +1,144 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Opgrad design tokens — dark developer console (shadcn-compatible).
+   Cool near-black surfaces, one electric violet accent, bright semantic
+   inks with tinted chip backgrounds. Hairline borders, zero glow, zero
+   gradient. Built to feel fast and focused: information first, chrome last. */
+:root {
+  --radius: 0.5rem;
+  --background: 224 14% 5%; /* #0B0D12 — cool near-black */
+  --foreground: 220 14% 96%; /* #F4F5F7 */
+  --card: 222 12% 8%; /* #121419 — raised surface */
+  --card-foreground: 220 14% 96%;
+  --popover: 222 12% 9%; /* dropdowns & menus sit above cards */
+  --popover-foreground: 220 14% 96%;
+  --primary: 249 89% 71%; /* #8F7BF7 — electric violet accent */
+  --primary-foreground: 224 14% 6%; /* near-black ink on accent */
+  --primary-hover: 249 91% 79%; /* #A394FB — brighter on hover */
+  --secondary: 220 10% 13%; /* #1E2126 */
+  --secondary-foreground: 220 14% 96%;
+  --muted: 220 10% 13%; /* #1E2126 — chips, tracks, avatars */
+  --muted-foreground: 218 11% 63%; /* #98A0AC — cool gray */
+  --accent: 220 10% 17%; /* hover surfaces */
+  --accent-foreground: 220 14% 96%;
+  --destructive: 358 84% 69%; /* #F77578 */
+  --destructive-foreground: 358 60% 12%;
+  --border: 220 9% 17%; /* #282C33 — hairline */
+  --input: 220 9% 22%; /* input borders sit slightly above hairlines */
+  --ring: 249 89% 71%; /* focus = accent, unmissable */
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-hover: hsl(var(--primary-hover));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  /* Semantic inks: bright on dark, chip backgrounds are 16% tints */
+  --color-danger: hsl(358 84% 69%); /* #F77578 */
+  --color-danger-soft: hsl(358 84% 60% / 0.16);
+  --color-info: hsl(205 92% 66%); /* #5FC3FA */
+  --color-info-soft: hsl(205 92% 58% / 0.16);
+  --color-success: hsl(158 64% 52%); /* #31D9A0 — terminal mint */
+  --color-success-soft: hsl(158 64% 45% / 0.16);
+  --color-warning: hsl(40 96% 62%); /* #FBBF24 */
+  --color-warning-soft: hsl(40 96% 55% / 0.16);
+
+  /* Fonts — variables are set by next/font in app/layout.tsx */
+  --font-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-serif:
+    var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+  --font-heading: var(--font-sans);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  html {
+    @apply font-sans;
+  }
+  ::selection {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+}
+
+/* Entrance motion — transform/opacity only, opt-in via .reveal.
+   Stagger with an inline --reveal-index custom property (80ms steps). */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  animation: fade-up 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--reveal-index, 0) * 80ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+}
+
+/* Custom scrollbar — hairline, dark */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.25);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.4);
+}

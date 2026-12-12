@@ -1,0 +1,491 @@
+// Opgrad — Project Management Database Schema
+//
+// Core entities: Project → Issue (subtasks, stories, bugs, tasks, epics)
+// Supporting: Users, Comments, Labels, Sprints, Boards, Workflows
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum IssueType {
+  EPIC
+  STORY
+  TASK
+  BUG
+  SUBTASK
+}
+
+enum Priority {
+  BLOCKER
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum IssueStatus {
+  BACKLOG
+  TO_DO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CLOSED
+}
+
+enum UserRole {
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+enum SprintStatus {
+  PLANNING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+// Release lifecycle: PLANNED → IN_PROGRESS → RELEASED → CLOSED.
+// Transitions are enforced by the API and recorded in ReleaseHistory.
+enum ReleaseStatus {
+  PLANNED
+  IN_PROGRESS
+  RELEASED
+  CLOSED
+}
+
+// Only GitHub and Forgejo forges are supported for now.
+enum RepoProvider {
+  GITHUB
+  FORGEJO
+}
+
+// Project visibility:
+// - PUBLIC: anyone (including anonymous visitors) can read, read-only
+// - ORGANIZATION: any signed-in user can read, read-only
+// - PRIVATE: only project members (and site admins) can read and modify
+// In every mode site admins can view and manage the project.
+enum ProjectVisibility {
+  PUBLIC
+  ORGANIZATION
+  PRIVATE
+}
+
+// ─── Repository ─────────────────────────────────────────────────────────────
+// A source code repository (GitHub or Forgejo). Repos are separate entities
+// that projects link to; a repo "belongs" to its home project but can be
+// linked into other projects (shared component libraries, integrations, …).
+
+model Repository {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name          String
+  url           String
+  provider      RepoProvider @default(GITHUB)
+  defaultBranch String?      @default("main")
+
+  homeProjectId String?
+  homeProject   Project? @relation("RepoHome", fields: [homeProjectId], references: [id], onDelete: SetNull)
+
+  links  ProjectRepository[]
+  issues Issue[]
+  // Projects for which this repo is the pre-selected default on new issues
+  defaultForProjects Project[] @relation("ProjectDefaultRepository")
+
+  @@index([homeProjectId])
+}
+
+// Link table: which projects may reference a repository.
+
+model ProjectRepository {
+  projectId    String
+  repositoryId String
+  addedById    String?
+  addedAt      DateTime @default(now())
+
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  repository Repository  @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  addedBy    User?       @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@id([projectId, repositoryId])
+  @@index([repositoryId])
+}
+
+// ─── User ────────────────────────────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  email     String     @unique
+  name      String
+  avatarUrl String?
+  role      UserRole   @default(MEMBER)
+  password  String
+
+  // Relations
+  assignedIssues    Issue[]          @relation("AssignedIssues")
+  createdIssues     Issue[]          @relation("CreatedIssues")
+  comments          Comment[]
+  projectMembers    ProjectMember[]
+  groupMembers      GroupMember[]
+  sprintsCreated    Sprint[]         @relation("SprintCreator")
+  projectsLead      Project[]        @relation("ProjectLead")
+  attachments       Attachment[]
+  sessions          Session[]
+  issueHistory      IssueHistory[]
+  releaseHistory    ReleaseHistory[]
+  repositoryLinks   ProjectRepository[]
+
+  @@index([email])
+  @@index([role])
+}
+
+// ─── Session ──────────────────────────────────────────────────────────────
+
+model Session {
+  id        String   @id @default(uuid())
+  // SHA-256 hash of the session token stored in the httpOnly cookie
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ─── Project ─────────────────────────────────────────────────────────────────
+
+model Project {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  key         String   @unique    // e.g. "PROJ", "OPS"
+  name        String
+  description String?
+  icon        String?       // emoji or icon class
+  leadId      String?
+  status      IssueStatus  @default(TO_DO)
+
+  // Visibility: PUBLIC (anyone, read-only), ORGANIZATION (signed-in users,
+  // read-only), PRIVATE (members and admins, read + modify)
+  visibility  ProjectVisibility  @default(PRIVATE)
+
+  // Relations
+  lead       User?           @relation("ProjectLead", fields: [leadId], references: [id], onDelete: SetNull)
+  members    ProjectMember[]
+  issues     Issue[]
+  sprints    Sprint[]
+  boards     Board[]
+  groups     Group[]
+  releases   Release[]
+  repositoryLinks       ProjectRepository[]
+  homeRepositories      Repository[] @relation("RepoHome")
+
+  // Repository pre-selected when creating issues in this project
+  defaultRepositoryId String?
+  defaultRepository   Repository? @relation("ProjectDefaultRepository", fields: [defaultRepositoryId], references: [id], onDelete: SetNull)
+
+  @@index([key])
+  @@index([status])
+}
+
+// ─── Group ──────────────────────────────────────────────────────────────────
+// Teams within a project. Every project automatically gets a default group
+// when it is created; membership is managed independently of project members.
+
+model Group {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  name        String
+  description String?
+  isDefault   Boolean  @default(false)
+
+  projectId String
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  members   GroupMember[]
+
+  @@index([projectId])
+}
+
+model GroupMember {
+  groupId String
+  userId  String
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+// ─── Project Member ──────────────────────────────────────────────────────────
+
+model ProjectMember {
+  projectId String
+  userId    String
+  role      String       @default("MEMBER") // custom role within project (e.g. "DEVELOPER", "DESIGNER")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+// ─── Issue (ticket) ──────────────────────────────────────────────────────────
+
+model Issue {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Display ID (e.g. "PROJ-42") — generated from project key
+  displayId   String   @unique
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId   String
+
+  parentIssueId String?
+  parentIssue   Issue?    @relation("Subtasks", fields: [parentIssueId], references: [id], onDelete: SetNull)
+  subtasks      Issue[]   @relation("Subtasks")
+
+  type        IssueType
+  title       String
+  description String?
+  summary     String?       // Short summary for cards/lists
+  priority    Priority     @default(MEDIUM)
+  status      IssueStatus  @default(BACKLOG)
+
+  // Fields
+  assigneeId   String?
+  reporterId   String?
+  labels       String[]
+  releaseId    String?    // the single release this issue is tagged with
+  repositoryId String?    // the repository this issue's work happens in
+  storyPoints  Int?
+  estimate     Int?         // original estimate in minutes
+  originalEstimate String?  // remaining estimate
+  timeSpent    Int?         // total time spent in minutes
+  dueDate      DateTime?
+
+  // Order / sorting
+  sortOrder Int @default(0)
+
+  // Relations
+  assignee     User?      @relation("AssignedIssues", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reporter     User?      @relation("CreatedIssues", fields: [reporterId], references: [id], onDelete: SetNull)
+  release      Release?   @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  repository   Repository? @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
+  sprints      SprintIssue[]
+  comments     Comment[]
+  attachments  Attachment[]
+  history      IssueHistory[]
+
+  @@index([projectId])
+  @@index([status])
+  @@index([type])
+  @@index([assigneeId])
+  @@index([priority])
+  @@index([displayId])
+  @@index([parentIssueId])
+  @@index([releaseId])
+  @@index([repositoryId])
+}
+
+// ─── Release ─────────────────────────────────────────────────────────────────
+// Releases are created ahead of time per project; issues are tagged with
+// exactly one release. A release counts as shipped once releasedAt is set.
+
+model Release {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  name        String       // e.g. "v1.0"
+  description String?
+  status      ReleaseStatus @default(PLANNED)
+  releasedAt  DateTime?    // stamped when the release is cut (RELEASED)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issues    Issue[]
+  history   ReleaseHistory[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@index([status])
+}
+
+// Append-only audit trail for release lifecycle changes (compliance).
+// Rows are only ever created, never updated or deleted (except via
+// cascading release deletion, which is restricted to PLANNED releases).
+model ReleaseHistory {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  releaseId String
+  release   Release  @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+
+  userId String?
+  user   User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  field    String  // e.g. "status"
+  oldValue String?
+  newValue String?
+
+  @@index([releaseId])
+  @@index([userId])
+}
+
+// ─── Comment ─────────────────────────────────────────────────────────────────
+
+model Comment {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issueId  String
+  userId   String
+  body     String
+
+  // Reply chain (self-relation)
+  parentCommentId String?
+  parentComment    Comment?  @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies          Comment[] @relation("CommentReplies")
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+  @@index([parentCommentId])
+}
+
+// ─── Attachment ──────────────────────────────────────────────────────────────
+
+model Attachment {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issueId   String
+  userId    String?
+  fileName  String
+  fileUrl   String
+  fileSize  Int
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([issueId])
+}
+
+// ─── Sprint ──────────────────────────────────────────────────────────────────
+
+model Sprint {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  name        String
+  status      SprintStatus @default(PLANNING)
+  startDate   DateTime?
+  endDate     DateTime?
+  goal        String?
+
+  projectId String
+  creatorId String
+  issues    SprintIssue[]
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator User    @relation("SprintCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([status])
+}
+
+// ─── Sprint-Issue Junction ───────────────────────────────────────────────────
+
+model SprintIssue {
+  sprintId String
+  issueId  String
+  rank     Float @default(0)
+
+  sprint Sprint @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  issue  Issue  @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@id([sprintId, issueId])
+  @@index([issueId])
+}
+
+// ─── Board (Kanban / Scrum) ─────────────────────────────────────────────────
+
+model Board {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  name        String
+  type        String           // "KANBAN" | "SCRUM"
+  projectId   String
+  columns     BoardColumn[]
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ─── Board Column ────────────────────────────────────────────────────────────
+
+model BoardColumn {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  boardId   String
+  name      String       // e.g. "To Do", "In Progress", "Done"
+  type      String       // "STATUS" | "CUSTOM"
+  status    IssueStatus? // maps to IssueStatus if type is STATUS
+  rank      Float        @default(0)
+  limit     Int?         // WIP limit
+
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@index([boardId])
+}
+
+// ─── Issue History (audit log) ──────────────────────────────────────────────
+
+model IssueHistory {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issueId   String
+  userId    String?
+  field     String       // e.g. "status", "priority", "assignee"
+  oldValue  String?
+  newValue  String?
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([issueId])
+  @@index([createdAt])
+}
