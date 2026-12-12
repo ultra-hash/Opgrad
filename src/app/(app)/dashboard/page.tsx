@@ -15,6 +15,7 @@ import {
   RocketLaunchIcon,
   SquaresFourIcon,
   TrashIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -91,7 +92,7 @@ type ProjectCardData = {
   name: string;
   description: string | null;
   icon: string | null;
-  isPublic: boolean;
+  visibility: "PUBLIC" | "ORGANIZATION" | "PRIVATE";
   lead: { name: string; avatarUrl: string | null } | null;
   members: { userId: string }[];
   _count: { issues: number };
@@ -230,7 +231,7 @@ function ProjectCard({ project }: { project: ProjectCardData }) {
             </h3>
             <span className="text-xs font-mono text-muted-foreground">
               {project.key}
-              {!project.isPublic && (
+              {project.visibility === "PRIVATE" && (
                 <span
                   className="ml-1.5 inline-flex items-center gap-0.5 font-sans"
                   title="Private project"
@@ -238,6 +239,16 @@ function ProjectCard({ project }: { project: ProjectCardData }) {
                 >
                   <LockIcon className="h-3 w-3" aria-hidden />
                   Private
+                </span>
+              )}
+              {project.visibility === "ORGANIZATION" && (
+                <span
+                  className="ml-1.5 inline-flex items-center gap-0.5 font-sans"
+                  title="Organization project — visible to signed-in users, read-only"
+                  data-testid="organization-badge"
+                >
+                  <UsersThreeIcon className="h-3 w-3" aria-hidden />
+                  Organization
                 </span>
               )}
             </span>

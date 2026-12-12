@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, canModifyProject } from "@/lib/projects";
 
 // Metadata edits only — lifecycle changes go through PUT /api/releases/[id]/status
 const updateSchema = z.object({
@@ -56,7 +56,7 @@ export async function PUT(
     if (!existing) {
       return NextResponse.json({ error: "Release not found" }, { status: 404 });
     }
-    if (!(await canViewProject(user, existing.projectId))) {
+    if (!(await canModifyProject(user, existing.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }
@@ -117,7 +117,7 @@ export async function DELETE(
     if (!existing) {
       return NextResponse.json({ error: "Release not found" }, { status: 404 });
     }
-    if (!(await canViewProject(user, existing.projectId))) {
+    if (!(await canModifyProject(user, existing.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }

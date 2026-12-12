@@ -61,6 +61,7 @@ async function registerExtraUser(name: string, email: string) {
     body: JSON.stringify({ name, email, password: "password" }),
   });
   expect(res.ok, "register should succeed").toBeTruthy();
+  return res.json() as Promise<{ id: string }>;
 }
 
 function setStatus(request: APIRequestContext, id: string, status: string) {
@@ -112,13 +113,21 @@ test.describe("Release Lifecycle", () => {
     page,
   }) => {
     await apiLogin(page.request);
+    // A throwaway project keeps this test away from DEMO's single
+    // in-progress release, which parallel tests also exercise
+    const key = `TR${Date.now() % 1000000}`;
+    const projRes = await page.request.post("/api/projects", {
+      data: { name: `Trail ${Date.now()}`, key },
+    });
+    expect(projRes.ok(), "create throwaway project").toBeTruthy();
+    const project = (await projRes.json()) as { id: string };
     const name = `v-trail-${Date.now()}`;
-    const release = await createRelease(page.request, name);
+    const release = await createRelease(page.request, name, project.id);
 
     await setStatus(page.request, release.id, "IN_PROGRESS");
     await setStatus(page.request, release.id, "RELEASED");
 
-    await page.goto(`/project/DEMO/releases/${release.id}`);
+    await page.goto(`/project/${key}/releases/${release.id}`);
   await revealAll(page);
     const trail = page.getByTestId("release-history");
     await expect(trail).toBeVisible();
@@ -128,7 +137,9 @@ test.describe("Release Lifecycle", () => {
     await expect(entries.first()).toContainText("moved status from IN_PROGRESS to RELEASED");
     await expect(entries.nth(2)).toContainText("set status to PLANNED");
 
-    await deleteReleasesByIds([release.id]);
+    // The throwaway project cascades to its releases and history
+    const delProj = await page.request.delete(`/api/projects/${project.id}`);
+    expect(delProj.ok()).toBeTruthy();
   });
 
   test("rejects transitions that skip states", async ({ request }) => {
@@ -154,11 +165,34 @@ test.describe("Release Lifecycle", () => {
     request,
   }) => {
     const email = `lifecycle-lead-${Date.now()}@opgrad.dev`;
-    await registerExtraUser("Lifecycle Person", email);
+    const extra = await registerExtraUser("Lifecycle Person", email);
+
+    // The admin sets up a throwaway project and makes the newcomer a member
+    await apiLogin(request);
+    const key = `LL${Date.now() % 1000000}`;
+    const projRes = await request.post("/api/projects", {
+      data: { name: `Lifecycle ${Date.now()}`, key },
+    });
+    expect(projRes.ok(), "create throwaway project").toBeTruthy();
+    const project = (await projRes.json()) as { id: string };
+
+    const groups = (await (
+      await request.get(`/api/groups?projectId=${project.id}`)
+    ).json()) as { id: string }[];
+    const add = await request.post(`/api/groups/${groups[0].id}/members`, {
+      data: { userId: extra.id },
+    });
+    expect(add.ok(), "group membership failed").toBeTruthy();
+
+    // Switch over to the member's session
     await apiLogin(request, email);
 
     // Regular members may create releases…
-    const release = await createRelease(request, `v-lead-${Date.now()}`);
+    const release = await createRelease(
+      request,
+      `v-lead-${Date.now()}`,
+      project.id
+    );
 
     // …but not move them through the lifecycle
     const res = await setStatus(request, release.id, "IN_PROGRESS");
@@ -167,7 +201,10 @@ test.describe("Release Lifecycle", () => {
     // Cleanup: the release is still PLANNED so the member can delete it…
     const del = await request.delete(`/api/releases/${release.id}`);
     expect(del.ok()).toBeTruthy();
-    // …and remove the throwaway user from the database
+    // …then the admin removes the throwaway project and user
+    await apiLogin(request);
+    const delProj = await request.delete(`/api/projects/${project.id}`);
+    expect(delProj.ok()).toBeTruthy();
     await deleteUserByEmail(email);
   });
 

@@ -4,12 +4,14 @@ import type { Prisma } from "@/generated/prisma/client";
 /**
  * Project visibility.
  *
- * Projects are private by default: only members of the project's default
- * group (or the project lead) can see them, plus site ADMINs. Public
- * projects are visible to everyone, including anonymous visitors.
+ * - PUBLIC: anyone may read the project, including anonymous visitors;
+ *   viewers are read-only.
+ * - ORGANIZATION: any signed-in user may read the project; read-only.
+ * - PRIVATE: only project members (default-group members or the lead),
+ *   plus site ADMINs, may read — and modify.
+ *
+ * In every mode site ADMINs keep full access.
  */
-
-/** Membership = default-group member or project lead. */
 export async function canViewProject(
   user: { id: string; role: string } | null,
   projectId: string | null | undefined
@@ -18,7 +20,7 @@ export async function canViewProject(
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: {
-      isPublic: true,
+      visibility: true,
       leadId: true,
       groups: {
         where: { isDefault: true },
@@ -34,11 +36,27 @@ export async function canViewProject(
     },
   });
   if (!project) return false;
-  if (project.isPublic) return true;
+  if (project.visibility === "PUBLIC") return true;
   if (!user) return false;
+  if (project.visibility === "ORGANIZATION") return true;
   if (user.role === "ADMIN") return true;
   if (project.leadId === user.id) return true;
   return project.groups.some((g) => g.members.length > 0);
+}
+
+/**
+ * Whether `user` may modify project content (issues, comments, sprints,
+ * releases, membership): site ADMINs, the project lead, or members of the
+ * project's default group. Visibility alone never grants write access —
+ * public and organization viewers are read-only.
+ */
+export async function canModifyProject(
+  user: { id: string; role: string } | null,
+  projectId: string | null | undefined
+): Promise<boolean> {
+  if (!user || !projectId) return false;
+  if (user.role === "ADMIN") return true;
+  return isProjectMember(projectId, user.id);
 }
 
 /**
@@ -49,11 +67,11 @@ export async function canViewProject(
 export function visibleProjectFilter(
   user: { id: string; role: string } | null
 ): Prisma.ProjectWhereInput {
-  if (!user) return { isPublic: true };
+  if (!user) return { visibility: "PUBLIC" };
   if (user.role === "ADMIN") return {};
   return {
     OR: [
-      { isPublic: true },
+      { visibility: { in: ["PUBLIC", "ORGANIZATION"] } },
       { leadId: user.id },
       {
         groups: {

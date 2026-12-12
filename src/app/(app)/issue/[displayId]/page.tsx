@@ -15,7 +15,7 @@ import { RepositorySelect } from "@/components/repository-select";
 import { CommentsSection, type CommentNode } from "@/components/comments-section";
 import { ActivityFeed } from "@/components/activity-feed";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
+import { canViewProject, canModifyProject, getProjectMemberUsers } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ displayId: string }>;
@@ -196,6 +196,9 @@ export default async function IssuePage({ params }: PageProps) {
 
   // Comment author identity comes from the session
   const currentUser = await getCurrentUser();
+  // Members (and admins) may modify issues and comments; public and
+  // organization viewers are read-only
+  const canModify = await canModifyProject(currentUser, issue.project.id);
 
   // Assignees can only be members of this project (default-group members
   // plus the lead). The current assignee is included even when they are no
@@ -343,6 +346,7 @@ export default async function IssuePage({ params }: PageProps) {
           <CommentsSection
             issueId={issue.id}
             currentUser={currentUser ? { id: currentUser.id, name: currentUser.name } : null}
+            canComment={canModify}
             comments={rootComments}
           />
         </div>
@@ -352,7 +356,7 @@ export default async function IssuePage({ params }: PageProps) {
           <div className="rounded-xl border bg-card p-4">
             <div className="mb-1 flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">Details</h3>
-              {currentUser && (
+              {canModify && (
                 <IssueOptionsMenu
                   displayId={issue.displayId}
                   projectKey={issue.project.key}
@@ -371,7 +375,7 @@ export default async function IssuePage({ params }: PageProps) {
                 <StatusSelect
                   displayId={issue.displayId}
                   status={issue.status}
-                  canEdit={!!currentUser}
+                  canEdit={canModify}
                   className="w-full text-xs"
                 />
               </PropertyRow>
@@ -379,7 +383,7 @@ export default async function IssuePage({ params }: PageProps) {
                 <PrioritySelect
                   displayId={issue.displayId}
                   priority={issue.priority}
-                  canEdit={!!currentUser}
+                  canEdit={canModify}
                 />
               </PropertyRow>
               <PropertyRow label="Assignee">
@@ -387,7 +391,7 @@ export default async function IssuePage({ params }: PageProps) {
                   displayId={issue.displayId}
                   assigneeId={issue.assigneeId}
                   users={memberUsers}
-                  canEdit={!!currentUser}
+                  canEdit={canModify}
                   className="w-full text-xs"
                 />
               </PropertyRow>
@@ -399,7 +403,7 @@ export default async function IssuePage({ params }: PageProps) {
                   displayId={issue.displayId}
                   releaseId={issue.releaseId}
                   releases={releaseOptions}
-                  canEdit={!!currentUser}
+                  canEdit={canModify}
                   className="w-full text-sm"
                 />
               </PropertyRow>
@@ -408,7 +412,7 @@ export default async function IssuePage({ params }: PageProps) {
                   displayId={issue.displayId}
                   repositoryId={issue.repositoryId}
                   repositories={projectRepositories}
-                  canEdit={!!currentUser}
+                  canEdit={canModify}
                   className="w-full text-sm"
                 />
               </PropertyRow>

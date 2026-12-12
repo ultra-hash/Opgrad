@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
+import { canViewProject, canModifyProject, getProjectMemberUsers } from "@/lib/projects";
 import { NewIssueForm } from "@/components/new-issue-form";
 
 interface PageProps {
@@ -37,6 +37,12 @@ export default async function NewIssuePage({ params }: PageProps) {
   // Private projects are only visible to their members and site admins
   if (!(await canViewProject(user, project.id))) {
     notFound();
+  }
+
+  // Creating issues requires project membership (or site admin); public and
+  // organization viewers are read-only
+  if (!(await canModifyProject(user, project.id))) {
+    redirect(`/project/${key}`);
   }
 
   // Assignees must be members of this project; the reporter may be any user

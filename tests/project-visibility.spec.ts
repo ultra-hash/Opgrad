@@ -38,7 +38,7 @@ async function createProject(
 ) {
   const res = await request.post("/api/projects", { data: { key, name } });
   expect(res.ok(), "project creation failed").toBeTruthy();
-  return res.json() as Promise<{ id: string; key: string; isPublic: boolean }>;
+  return res.json() as Promise<{ id: string; key: string; visibility: string }>;
 }
 
 async function projectKeys(request: APIRequestContext): Promise<string[]> {
@@ -61,7 +61,7 @@ test.describe("Project visibility", () => {
     const name = `Private ${Date.now()}`;
     const key = `PV${SUFFIX}`;
     const project = await createProject(request, name, key);
-    expect(project.isPublic).toBe(false);
+    expect(project.visibility).toBe("PRIVATE");
 
     try {
       const anon = await freshContext(browser);
@@ -266,6 +266,156 @@ test.describe("Project visibility", () => {
       }
     } finally {
       await request.delete(`/api/projects/${project.id}`);
+    }
+  });
+
+  test("the organization level is offered in settings and shows on the page", async ({
+    page,
+    browser,
+    request,
+  }) => {
+    await uiLogin(page);
+    await apiLogin(request);
+    const name = `Org ${Date.now()}`;
+    const key = `PG${SUFFIX}`;
+    const project = await createProject(request, name, key);
+
+    try {
+      await page.goto(`/project/${key}/settings`);
+      await page.getByTestId("visibility-organization").click();
+      await page.getByRole("button", { name: "Save Settings" }).click();
+      await expect(page.getByTestId("settings-saved")).toBeVisible();
+
+      const saved = (await (
+        await request.get(`/api/projects/${project.id}`)
+      ).json()) as { visibility: string };
+      expect(saved.visibility).toBe("ORGANIZATION");
+
+      await page.goto(`/project/${key}`);
+      await expect(page.getByTestId("visibility-badge")).toContainText(
+        "Organization"
+      );
+
+      // Anonymous visitors still cannot see it
+      const anon = await freshContext(browser);
+      try {
+        const keys = await projectKeys(anon.request);
+        expect(keys).not.toContain(key);
+      } finally {
+        await anon.close();
+      }
+    } finally {
+      await request.delete(`/api/projects/${project.id}`);
+    }
+  });
+
+  test("public and organization projects are read-only for non-members", async ({
+    browser,
+    request,
+  }) => {
+    await apiLogin(request);
+    const email = `pv-readonly-${Date.now()}@test.dev`;
+    await registerExtraUser("Reader Person", email);
+    const key = `PR${SUFFIX}`;
+    const project = await createProject(request, `Readonly ${Date.now()}`, key);
+
+    try {
+      const res = await request.post("/api/issues", {
+        data: { projectId: project.id, title: `Seed ${Date.now()}` },
+      });
+      expect(res.ok(), "issue creation failed").toBeTruthy();
+      const issue = (await res.json()) as { id: string; displayId: string };
+
+      // Open the project to everyone
+      const flipped = await request.put(`/api/projects/${project.id}`, {
+        data: { visibility: "PUBLIC" },
+      });
+      expect(flipped.ok(), "visibility update failed").toBeTruthy();
+
+      const ctx = await freshContext(browser);
+      try {
+        await apiLogin(ctx.request, email);
+
+        // Reads work: the project and its issues are visible
+        const keys = await projectKeys(ctx.request);
+        expect(keys).toContain(key);
+        const detail = await ctx.request.get(`/api/issues/${issue.displayId}`);
+        expect(detail.status()).toBe(200);
+
+        // Writes are blocked: viewers are read-only
+        const created = await ctx.request.post("/api/issues", {
+          data: { projectId: project.id, title: "sneaky" },
+        });
+        expect(created.status()).toBe(403);
+        const commented = await ctx.request.post("/api/comments", {
+          data: { issueId: issue.id, body: "sneaky" },
+        });
+        expect(commented.status()).toBe(403);
+        const sprint = await ctx.request.post("/api/sprints", {
+          data: { projectId: project.id, name: "sneaky" },
+        });
+        expect(sprint.status()).toBe(403);
+
+        // Anonymous visitors can read public projects too
+        const anon = await freshContext(browser);
+        try {
+          const anonDetail = await anon.request.get(
+            `/api/issues/${issue.displayId}`
+          );
+          expect(anonDetail.status()).toBe(200);
+          const anonWrite = await anon.request.post("/api/comments", {
+            data: { issueId: issue.id, body: "peeking" },
+          });
+          expect(anonWrite.status()).toBe(401);
+        } finally {
+          await anon.close();
+        }
+      } finally {
+        await ctx.close();
+      }
+    } finally {
+      await request.delete(`/api/projects/${project.id}`);
+      await deleteUserByEmail(email);
+    }
+  });
+
+  test("members can modify public projects", async ({ browser, request }) => {
+    await apiLogin(request);
+    const email = `pv-pubmember-${Date.now()}@test.dev`;
+    const extra = await registerExtraUser("Public Member", email);
+    const key = `PM2${SUFFIX}`;
+    const project = await createProject(request, `PubMember ${Date.now()}`, key);
+
+    try {
+      const groups = (await (
+        await request.get(`/api/groups?projectId=${project.id}`)
+      ).json()) as { id: string }[];
+      const add = await request.post(`/api/groups/${groups[0].id}/members`, {
+        data: { userId: extra.id },
+      });
+      expect(add.ok(), "group membership failed").toBeTruthy();
+
+      await request.put(`/api/projects/${project.id}`, {
+        data: { visibility: "PUBLIC" },
+      });
+
+      const ctx = await freshContext(browser);
+      try {
+        await apiLogin(ctx.request, email);
+        const created = await ctx.request.post("/api/issues", {
+          data: { projectId: project.id, title: "member write" },
+        });
+        expect(created.status(), "member write failed").toBe(201);
+        const commented = await ctx.request.post("/api/comments", {
+          data: { issueId: ((await created.json()) as { id: string }).id, body: "hi" },
+        });
+        expect(commented.status()).toBe(201);
+      } finally {
+        await ctx.close();
+      }
+    } finally {
+      await request.delete(`/api/projects/${project.id}`);
+      await deleteUserByEmail(email);
     }
   });
 });

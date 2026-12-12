@@ -4,7 +4,7 @@ import { TrashIcon } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, canModifyProject } from "@/lib/projects";
 import { DeleteButton } from "@/components/delete-button";
 import { ProjectSettingsForm } from "@/components/project-settings-form";
 import { GroupsPanel } from "@/components/groups-panel";
@@ -78,6 +78,9 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
   const canManage =
     !!currentUser &&
     (project.leadId === currentUser.id || currentUser.role === "ADMIN");
+  // Members (and admins) may edit project content such as group membership;
+  // public/organization viewers are read-only
+  const canModify = await canModifyProject(currentUser, project.id);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
@@ -109,8 +112,8 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
             projectName={project.name}
             description={project.description}
             icon={project.icon}
-            isPublic={project.isPublic}
-            canEdit={!!currentUser}
+            visibility={project.visibility}
+            canEdit={canManage}
           />
         </section>
 
@@ -133,7 +136,7 @@ export default async function ProjectSettingsPage({ params }: PageProps) {
               })),
             }))}
             users={users}
-            canEdit={!!currentUser}
+            canEdit={canModify}
           />
         </section>
 

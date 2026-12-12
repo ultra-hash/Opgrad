@@ -56,7 +56,7 @@ async function main() {
     where: { key: "DEMO" },
     // The demo project is public so visitors can browse it; new projects
     // are private by default
-    update: { isPublic: true },
+    update: { visibility: "PUBLIC" },
     create: {
       id: randomUUID(),
       key: "DEMO",
@@ -64,7 +64,7 @@ async function main() {
       description: "A demo project showcasing Opgrad features.",
       icon: "🚀",
       leadId: admin.id,
-      isPublic: true,
+      visibility: "PUBLIC",
     },
   });
 

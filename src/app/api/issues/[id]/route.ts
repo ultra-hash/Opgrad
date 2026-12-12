@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { canViewProject, isProjectMember } from "@/lib/projects";
+import { canViewProject, canModifyProject, isProjectMember } from "@/lib/projects";
 
 const updateSchema = z.object({
   title: z.string().max(500).optional(),
@@ -100,7 +100,7 @@ export async function PUT(
     }
 
     // Only members of the issue's project (or site admins) may update it
-    if (!(await canViewProject(currentUser, current.projectId))) {
+    if (!(await canModifyProject(currentUser, current.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }
@@ -270,7 +270,7 @@ export async function DELETE(
     if (!issue) {
       return NextResponse.json({ error: "Issue not found" }, { status: 404 });
     }
-    if (!(await canViewProject(currentUser, issue.projectId))) {
+    if (!(await canModifyProject(currentUser, issue.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { visibleProjectFilter, canViewProject } from "@/lib/projects";
+import { visibleProjectFilter, canModifyProject } from "@/lib/projects";
 
 const createSchema = z.object({
   projectId: z.uuid(),
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     }
 
     // Private projects only accept releases from their members (and admins)
-    if (!(await canViewProject(user, parsed.data.projectId))) {
+    if (!(await canModifyProject(user, parsed.data.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }

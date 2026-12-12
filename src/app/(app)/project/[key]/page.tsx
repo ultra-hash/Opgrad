@@ -5,6 +5,7 @@ import {
   GearSixIcon,
   GlobeHemisphereWestIcon,
   LockIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
@@ -14,12 +15,27 @@ import { SprintsPanel, type SprintData } from "@/components/sprints-panel";
 import { ReleasesPanel } from "@/components/releases-panel";
 import { IssueTree, type IssueTreeNode } from "@/components/issue-tree";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
+import { canViewProject, canModifyProject, getProjectMemberUsers } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ key: string }>;
   searchParams: Promise<{ view?: string }>;
 }
+
+const VISIBILITY_META = {
+  PUBLIC: {
+    label: "Public",
+    title: "Public project — visible to anyone, read-only",
+  },
+  ORGANIZATION: {
+    label: "Organization",
+    title: "Organization project — visible to signed-in users, read-only",
+  },
+  PRIVATE: {
+    label: "Private",
+    title: "Private project — visible to members only",
+  },
+} as const;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { key } = await params;
@@ -90,6 +106,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const canManage =
     !!currentUser &&
     (currentUser.id === project.leadId || currentUser.role === "ADMIN");
+  // Members (and admins) may edit project content; public/organization
+  // viewers are read-only
+  const canModify = await canModifyProject(currentUser, project.id);
 
   const issues = await prisma.issue.findMany({
     where: { projectId: project.id },
@@ -220,18 +239,16 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               <span
                 className="inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 font-sans text-xs"
                 data-testid="visibility-badge"
-                title={
-                  project.isPublic
-                    ? "Public project — visible to anyone"
-                    : "Private project — visible to members only"
-                }
+                title={VISIBILITY_META[project.visibility].title}
               >
-                {project.isPublic ? (
+                {project.visibility === "PUBLIC" ? (
                   <GlobeHemisphereWestIcon className="h-3 w-3" aria-hidden />
+                ) : project.visibility === "ORGANIZATION" ? (
+                  <UsersThreeIcon className="h-3 w-3" aria-hidden />
                 ) : (
                   <LockIcon className="h-3 w-3" aria-hidden />
                 )}
-                {project.isPublic ? "Public" : "Private"}
+                {VISIBILITY_META[project.visibility].label}
               </span>
             </span>
           </div>
@@ -298,42 +315,49 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
               ))}
               </div>
             </div>
-            <Link
-              href={`/project/${project.key}/new-issue`}
-              className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
-            >
-              + New Issue
-            </Link>
+            {canModify && (
+              <Link
+                href={`/project/${project.key}/new-issue`}
+                className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
+              >
+                + New Issue
+              </Link>
+            )}
           </div>
           {view === "releases" ? (
             <ReleasesPanel
               projectId={project.id}
               projectKey={project.key}
               releases={releaseData}
-              canEdit={!!currentUser}
+              canEdit={canModify}
               canManage={canManage}
               members={members}
             />
           ) : issues.length === 0 ? (
             <div className="rounded-xl border-2 border-dashed p-8 text-center text-sm text-muted-foreground">
-              No issues in this project yet.{" "}
-              <Link
-                href={`/project/${project.key}/new-issue`}
-                className="font-medium text-primary hover:underline"
-              >
-                Create the first one
-              </Link>
-              .
+              No issues in this project yet.
+              {canModify && (
+                <>
+                  {" "}
+                  <Link
+                    href={`/project/${project.key}/new-issue`}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    Create the first one
+                  </Link>
+                  .
+                </>
+              )}
             </div>
           ) : view === "sprints" ? (
             <SprintsPanel
               projectId={project.id}
               sprints={sprintData}
-              canEdit={!!currentUser}
+              canEdit={canModify}
               members={members}
             />
           ) : (
-            <IssueTree nodes={treeRoots} canEdit={!!currentUser} members={members} />
+            <IssueTree nodes={treeRoots} canEdit={canModify} members={members} />
           )}
         </div>
 

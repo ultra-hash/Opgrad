@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canViewProject, userCanManageProject } from "@/lib/projects";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   description: z.string().max(1000).nullable().optional(),
   icon: z.string().max(50).nullable().optional(),
   leadId: z.uuid().nullable().optional(),
-  isPublic: z.boolean().optional(),
+  visibility: z.enum(["PUBLIC", "ORGANIZATION", "PRIVATE"]).optional(),
   defaultRepositoryId: z.uuid().nullable().optional(),
   status: z.enum(["BACKLOG", "TO_DO", "IN_PROGRESS", "IN_REVIEW", "DONE", "CLOSED"]).optional(),
 });
@@ -71,6 +71,14 @@ export async function PUT(
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
+    // Project settings are managed by the lead or site admins only
+    if (!(await userCanManageProject(currentUser.id, id))) {
+      return NextResponse.json(
+        { error: "Only the project lead or a site admin can manage this project" },
+        { status: 403 }
+      );
+    }
+
     // The default repository must be a repository linked into the project
     if (parsed.data.defaultRepositoryId) {
       const link = await prisma.projectRepository.findUnique({
@@ -109,6 +117,12 @@ export async function DELETE(
     if (!currentUser) return unauthorizedResponse();
 
     const { id } = await params;
+    if (!(await userCanManageProject(currentUser.id, id))) {
+      return NextResponse.json(
+        { error: "Only the project lead or a site admin can delete this project" },
+        { status: 403 }
+      );
+    }
     await prisma.project.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch {

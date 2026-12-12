@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createCommentSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { visibleProjectFilter, canViewProject } from "@/lib/projects";
+import { visibleProjectFilter, canModifyProject } from "@/lib/projects";
 
 export async function GET(req: Request) {
   try {
@@ -49,7 +49,8 @@ export async function POST(req: Request) {
     }
 
     // Private projects only accept comments from their members (and admins)
-    if (!(await canViewProject(user, issue.projectId))) {
+    // Commenting requires project membership (or site admin); viewers are read-only
+    if (!(await canModifyProject(user, issue.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }

@@ -67,6 +67,17 @@ enum RepoProvider {
   FORGEJO
 }
 
+// Project visibility:
+// - PUBLIC: anyone (including anonymous visitors) can read, read-only
+// - ORGANIZATION: any signed-in user can read, read-only
+// - PRIVATE: only project members (and site admins) can read and modify
+// In every mode site admins can view and manage the project.
+enum ProjectVisibility {
+  PUBLIC
+  ORGANIZATION
+  PRIVATE
+}
+
 // ─── Repository ─────────────────────────────────────────────────────────────
 // A source code repository (GitHub or Forgejo). Repos are separate entities
 // that projects link to; a repo "belongs" to its home project but can be
@@ -170,9 +181,9 @@ model Project {
   leadId      String?
   status      IssueStatus  @default(TO_DO)
 
-  // Privacy: projects are private by default; only members of the
-  // project's default group (and site admins) can see private projects
-  isPublic    Boolean  @default(false)
+  // Visibility: PUBLIC (anyone, read-only), ORGANIZATION (signed-in users,
+  // read-only), PRIVATE (members and admins, read + modify)
+  visibility  ProjectVisibility  @default(PRIVATE)
 
   // Relations
   lead       User?           @relation("ProjectLead", fields: [leadId], references: [id], onDelete: SetNull)

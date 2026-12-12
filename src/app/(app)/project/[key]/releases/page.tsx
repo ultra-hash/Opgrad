@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
+import { canViewProject, canModifyProject, getProjectMemberUsers } from "@/lib/projects";
 import { ReleasesPanel } from "@/components/releases-panel";
 
 interface PageProps {
@@ -63,6 +63,9 @@ export default async function ReleasesPage({ params }: PageProps) {
   const canManage =
     !!currentUser &&
     (currentUser.id === project.leadId || currentUser.role === "ADMIN");
+  // Members (and admins) may manage releases; public/organization viewers
+  // are read-only
+  const canModify = await canModifyProject(currentUser, project.id);
 
   // Assignees can only be project members (default group + lead)
   const members = await getProjectMemberUsers(project.id);
@@ -106,7 +109,7 @@ export default async function ReleasesPage({ params }: PageProps) {
             assigneeName: issue.assignee?.name ?? null,
           })),
         }))}
-        canEdit={!!currentUser}
+        canEdit={canModify}
         canManage={canManage}
         members={members}
       />

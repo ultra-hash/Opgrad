@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { GlobeHemisphereWestIcon, LockIcon } from "@phosphor-icons/react/ssr";
+import { GlobeHemisphereWestIcon, LockIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,14 @@ const settingsSchema = z.object({
 });
 
 type SettingsValues = z.infer<typeof settingsSchema>;
+
+type ProjectVisibilityValue = "PUBLIC" | "ORGANIZATION" | "PRIVATE";
+
+const VISIBILITY_SUMMARY: Record<ProjectVisibilityValue, string> = {
+  PUBLIC: "Public — visible to anyone, read-only",
+  ORGANIZATION: "Organization — visible to signed-in users, read-only",
+  PRIVATE: "Private — members and admins only",
+};
 
 function VisibilityOption({
   testId,
@@ -62,7 +70,7 @@ interface ProjectSettingsFormProps {
   projectName: string;
   description: string | null;
   icon: string | null;
-  isPublic: boolean;
+  visibility: ProjectVisibilityValue;
   canEdit: boolean;
 }
 
@@ -72,7 +80,7 @@ export function ProjectSettingsForm({
   projectName,
   description,
   icon,
-  isPublic,
+  visibility: initialVisibility,
   canEdit,
 }: ProjectSettingsFormProps) {
   const router = useRouter();
@@ -92,7 +100,9 @@ export function ProjectSettingsForm({
   });
 
   // Visibility is managed outside react-hook-form (not a text input)
-  const [visibility, setVisibility] = useState(isPublic);
+  const [visibility, setVisibility] = useState<ProjectVisibilityValue>(
+    initialVisibility
+  );
   // Same for the icon picker; legacy free-text values stay untouched until
   // the user picks something
   const [iconKey, setIconKey] = useState(icon ?? "");
@@ -108,7 +118,7 @@ export function ProjectSettingsForm({
           name: data.name,
           description: data.description || null,
           icon: iconKey || null,
-          isPublic: visibility,
+          visibility,
         }),
       });
       if (!res.ok) {
@@ -142,12 +152,10 @@ export function ProjectSettingsForm({
         </div>
         <div>
           <dt className="text-muted-foreground">Visibility</dt>
-          <dd className="font-medium">
-            {isPublic ? "Public — visible to anyone" : "Private — members and admins only"}
-          </dd>
+          <dd className="font-medium">{VISIBILITY_SUMMARY[initialVisibility]}</dd>
         </div>
         <p className="text-xs text-muted-foreground">
-          Sign in to edit project settings.
+          Only the project lead or a site admin can edit project settings.
         </p>
       </dl>
     );
@@ -202,24 +210,35 @@ export function ProjectSettingsForm({
         <legend className="mb-1.5 block text-sm font-medium text-foreground">
           Visibility
         </legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-3">
           <VisibilityOption
             testId="visibility-public"
             icon={<GlobeHemisphereWestIcon className="mt-0.5 h-4 w-4" aria-hidden />}
             title="Public"
-            description="Visible to anyone, including visitors who are not signed in."
-            selected={visibility}
-            onSelect={() => setVisibility(true)}
+            description="Anyone can view, including visitors who are not signed in. View-only."
+            selected={visibility === "PUBLIC"}
+            onSelect={() => setVisibility("PUBLIC")}
+          />
+          <VisibilityOption
+            testId="visibility-organization"
+            icon={<UsersThreeIcon className="mt-0.5 h-4 w-4" aria-hidden />}
+            title="Organization"
+            description="Any signed-in user can view the project. View-only."
+            selected={visibility === "ORGANIZATION"}
+            onSelect={() => setVisibility("ORGANIZATION")}
           />
           <VisibilityOption
             testId="visibility-private"
             icon={<LockIcon className="mt-0.5 h-4 w-4" aria-hidden />}
             title="Private"
-            description="Visible only to project members and site admins."
-            selected={!visibility}
-            onSelect={() => setVisibility(false)}
+            description="Only project members can view and modify the project."
+            selected={visibility === "PRIVATE"}
+            onSelect={() => setVisibility("PRIVATE")}
           />
         </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          In every mode, site admins can view and manage the project.
+        </p>
       </fieldset>
 
       {serverError && (

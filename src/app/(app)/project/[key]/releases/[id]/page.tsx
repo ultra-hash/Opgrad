@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/utils";
 import { ReleaseIssuesTable } from "@/components/release-issues-table";
 import { statusLabel } from "@/lib/releases";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewProject, getProjectMemberUsers } from "@/lib/projects";
+import { canViewProject, canModifyProject, getProjectMemberUsers } from "@/lib/projects";
 
 interface PageProps {
   params: Promise<{ key: string; id: string }>;
@@ -50,6 +50,10 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
   if (!(await canViewProject(viewer, release.projectId))) {
     notFound();
   }
+
+  // Members (and admins) may manage releases; public/organization viewers
+  // are read-only
+  const canModify = await canModifyProject(viewer, release.projectId);
 
   // Assignees can only be project members (default group + lead)
   const members = await getProjectMemberUsers(release.projectId);
@@ -119,7 +123,7 @@ export default async function ReleaseDetailPage({ params }: PageProps) {
             assigneeName: issue.assignee?.name ?? null,
           }))}
           members={members}
-          canEdit={!!viewer}
+          canEdit={canModify}
         />
       )}
 

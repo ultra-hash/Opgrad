@@ -33,6 +33,8 @@ interface CommentsSectionProps {
   issueId: string;
   /** The signed-in user (from the session cookie), or null when anonymous */
   currentUser: { id: string; name: string } | null;
+  /** Whether the viewer may write in this project (members and admins) */
+  canComment: boolean;
   /** Top-level comments with nested replies, in chronological order */
   comments: CommentNode[];
 }
@@ -224,6 +226,7 @@ function CommentItem({
 export function CommentsSection({
   issueId,
   currentUser,
+  canComment,
   comments,
 }: CommentsSectionProps) {
   const router = useRouter();
@@ -281,7 +284,7 @@ export function CommentsSection({
               key={comment.id}
               comment={comment}
               issueId={issueId}
-              canModerate={!!currentUser}
+              canModerate={canComment}
               depth={0}
               onPosted={refresh}
             />
@@ -290,7 +293,7 @@ export function CommentsSection({
       )}
 
       {/* New comment */}
-      {currentUser ? (
+      {currentUser && canComment ? (
         <form onSubmit={onSubmit} className="space-y-2">
           <Textarea
             value={body}
@@ -307,6 +310,10 @@ export function CommentsSection({
             </Button>
           </div>
         </form>
+      ) : currentUser ? (
+        <p className="text-sm text-muted-foreground">
+          Only project members can comment on this project.
+        </p>
       ) : (
         <p className="text-sm text-muted-foreground">
           <Link href="/login" className="font-medium text-primary hover:underline">

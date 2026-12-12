@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { createIssueSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { visibleProjectFilter, canViewProject, isProjectMember } from "@/lib/projects";
+import { visibleProjectFilter, canModifyProject, isProjectMember } from "@/lib/projects";
 
 export async function GET(req: Request) {
   try {
@@ -61,7 +61,8 @@ export async function POST(req: Request) {
     }
 
     // Private projects only accept issues from their members (and admins)
-    if (!(await canViewProject(user, parsed.data.projectId))) {
+    // Writes require project membership (or site admin); public viewers are read-only
+    if (!(await canModifyProject(user, parsed.data.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canModifyProject } from "@/lib/projects";
 
 export async function DELETE(
   _req: Request,
@@ -20,7 +20,7 @@ export async function DELETE(
     if (!group) {
       return NextResponse.json({ error: "Group not found" }, { status: 404 });
     }
-    if (!(await canViewProject(user, group.projectId))) {
+    if (!(await canModifyProject(user, group.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import { updateSprintSchema } from "@/types";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
-import { canViewProject } from "@/lib/projects";
+import { canModifyProject } from "@/lib/projects";
 
 export async function PUT(
   req: Request,
@@ -26,7 +26,7 @@ export async function PUT(
     if (!current) {
       return NextResponse.json({ error: "Sprint not found" }, { status: 404 });
     }
-    if (!(await canViewProject(user, current.projectId))) {
+    if (!(await canModifyProject(user, current.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }
@@ -96,7 +96,7 @@ export async function DELETE(
     if (!sprint) {
       return NextResponse.json({ error: "Sprint not found" }, { status: 404 });
     }
-    if (!(await canViewProject(user, sprint.projectId))) {
+    if (!(await canModifyProject(user, sprint.projectId))) {
       return NextResponse.json(
         { error: "You do not have access to this project" },
         { status: 403 }
