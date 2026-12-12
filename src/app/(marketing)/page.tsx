@@ -516,7 +516,7 @@ export default function LandingPage() {
           <div className="max-w-3xl">
             <span className="reveal inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-[11px] text-muted-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
-              open source · MIT licensed · free forever
+              open source · AGPL licensed · free forever
             </span>
 
             <h1
@@ -759,7 +759,7 @@ export default function LandingPage() {
               {
                 icon: ShieldCheckIcon,
                 chip: "bg-success-soft text-success",
-                title: "MIT licensed",
+                title: "AGPL licensed",
                 body: "Read every line, file an issue, or send a pull request. No CLA games, no license surprises.",
               },
               {

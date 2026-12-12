@@ -102,7 +102,7 @@ export default async function MarketingLayout({
                 releases in one fast, self-hosted tool.
               </p>
               <p className="mt-4 font-mono text-[11px] text-muted-foreground">
-                MIT licensed · free forever
+                AGPL licensed · free forever
               </p>
             </div>
             <nav aria-label="Product">
