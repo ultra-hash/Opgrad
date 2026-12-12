@@ -52,11 +52,7 @@ src/generated/
 *.log
 
 # design research artifacts (regenerable via scripts/live-design-research.mjs)
-research/*.json
-research/*.png
-research/*.jpeg
-research/deep-shots/
-research/screenshots/
+research/
 
 # QA screenshot artifacts
 scripts/shots/
