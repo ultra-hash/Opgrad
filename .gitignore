@@ -51,7 +51,7 @@ src/generated/
 # local dev server logs
 *.log
 
-# design research artifacts (regenerable via scripts/live-design-research.mjs)
+# local QA artifacts (regenerable; not tracked)
 research/
 
 # QA screenshot artifacts
