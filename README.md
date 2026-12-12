@@ -1,6 +1,6 @@
 # 🚀 Opgrad
 
-An open-source project management tool built with **Next.js 15** — smarter project management with a better user experience.
+An open-source project management tool built with **Next.js 16** — smarter project management with a better user experience.
 
 ## ✨ Features
 
@@ -17,11 +17,11 @@ An open-source project management tool built with **Next.js 15** — smarter pro
 
 | Layer | Technology |
 |-------|-----------|
-| Framework | [Next.js 15](https://nextjs.org/) (App Router) |
+| Framework | [Next.js 16](https://nextjs.org/) (App Router) |
 | Language | TypeScript (strict mode) |
 | Database | [PostgreSQL](https://www.postgresql.org/) |
-| ORM | [Prisma 6](https://www.prisma.io/) |
-| Styling | [Tailwind CSS 3](https://tailwindcss.com/) |
+| ORM | [Prisma 7](https://www.prisma.io/) |
+| Styling | [Tailwind CSS 4](https://tailwindcss.com/) |
 | Forms | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) |
 | Testing | [Playwright](https://playwright.dev/) |
 | Charts | [Recharts](https://recharts.org/) |
@@ -64,13 +64,11 @@ npm run dev
 
 Visit [http://localhost:3000](http://localhost:3000)
 
-### Demo Credentials
+### Demo Data
 
-| Email | Password | Role |
-|-------|----------|------|
-| admin@opgrad.dev | password | Admin |
-| dev@opgrad.dev | password | Member |
-| designer@opgrad.dev | password | Member |
+`prisma/seed.ts` creates fixture projects and users for local development
+and the end-to-end test suite. To try the app yourself, register a new
+account at `/register` — no shared credentials are published.
 
 ## 📁 Project Structure
 
@@ -81,16 +79,15 @@ opgrad/
 │   └── seed.ts             # Demo data
 ├── src/
 │   ├── app/                # Next.js App Router
-│   │   ├── layout.tsx      # Root layout
-│   │   ├── page.tsx        # Home page
-│   │   └── globals.css     # Tailwind + CSS variables
-│   ├── api/                # API routes (REST)
-│   │   ├── projects/
-│   │   └── issues/
-│   ├── lib/                # Utilities
-│   │   ├── db.ts           # Prisma client
-│   │   └── utils.ts        # Helpers
-│   └── types/              # Zod schemas + types
+│   │   ├── (marketing)/    # Landing page
+│   │   ├── (app)/          # Dashboard, projects, issues, account pages
+│   │   ├── api/            # Route handlers (REST)
+│   │   ├── globals.css     # Tailwind + CSS variables
+│   │   └── layout.tsx      # Root layout
+│   ├── components/         # UI and feature components
+│   ├── lib/                # auth, password, project permissions, utils
+│   ├── types/              # Shared types + Zod schemas
+│   └── generated/          # Generated Prisma client
 ├── tests/                  # Playwright e2e tests
 ├── docker-compose.yml      # Docker services
 ├── Dockerfile              # Production build
@@ -104,8 +101,9 @@ opgrad/
 | `npm run dev` | `next dev` | Start dev server |
 | `npm run build` | `next build` | Production build |
 | `npm run start` | `next start` | Start production server |
-| `npm run lint` | `next lint` | ESLint check |
+| `npm run lint` | `eslint .` | ESLint check |
 | `npm run db:push` | `prisma db push` | Push schema to DB |
+| `npm run db:init` | `prisma db push && seed` | Push schema + seed demo data |
 | `npm run db:seed` | `tsx prisma/seed.ts` | Seed demo data |
 | `npm run db:studio` | `prisma studio` | DB GUI |
 | `npm test` | `playwright test` | Run e2e tests |
@@ -131,13 +129,13 @@ npx playwright test --headed
 - [x] Sprint management
 - [x] Board (Kanban) view
 - [x] Authentication (email + password, DB-backed sessions)
-- [ ] Authorization (roles, project permissions)
+- [x] Authorization (roles, project permissions)
 - [ ] Real-time collaboration
 - [ ] Notifications
 - [ ] File attachments
 - [ ] Custom workflows
 - [ ] REST API documentation
-- [ ] Mobile responsive improvements
+- [x] Mobile responsive improvements
 - [ ] CI/CD pipeline
 
 ## 🤝 Contributing
@@ -163,7 +161,7 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ## 📄 License
 
-[MIT](LICENSE) — Open source and free forever.
+[AGPL-3.0](LICENSE) — Open source and free forever.
 
 ---
 
