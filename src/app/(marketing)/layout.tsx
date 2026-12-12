@@ -4,7 +4,7 @@ import { GitHubIcon } from "@/components/github-icon";
 import { getCurrentUser } from "@/lib/auth";
 import { LogoutButton } from "@/components/logout-button";
 
-const GITHUB_URL = "https://github.com/opgrad/opgrad";
+const GITHUB_URL = "https://github.com/ultra-hash/Opgrad";
 
 // Marketing shell for the landing page. Warm monochrome, paper-white
 // background, hairline borders, and a single near-black accent.

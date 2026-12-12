@@ -3,6 +3,7 @@ import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser, unauthorizedResponse } from "@/lib/auth";
 import { canViewProject, userCanManageProject } from "@/lib/projects";
+import { isProjectIconKey } from "@/components/project-icon";
 
 const updateSchema = z.object({
   name: z.string().min(1).max(200).optional(),
@@ -76,6 +77,19 @@ export async function PUT(
       return NextResponse.json(
         { error: "Only the project lead or a site admin can manage this project" },
         { status: 403 }
+      );
+    }
+
+    // Icon must be a registry key; legacy free-text values may be kept as-is
+    if (
+      parsed.data.icon !== undefined &&
+      parsed.data.icon !== null &&
+      parsed.data.icon !== project.icon &&
+      !isProjectIconKey(parsed.data.icon)
+    ) {
+      return NextResponse.json(
+        { error: "Icon must be one of the available project icons" },
+        { status: 400 }
       );
     }
 

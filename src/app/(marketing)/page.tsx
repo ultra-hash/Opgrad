@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { GitHubIcon } from "@/components/github-icon";
 
-const GITHUB_URL = "https://github.com/opgrad/opgrad";
+const GITHUB_URL = "https://github.com/ultra-hash/Opgrad";
 
 /** Minimal structural type for a Phosphor icon component. */
 type IconComponent = ComponentType<{
