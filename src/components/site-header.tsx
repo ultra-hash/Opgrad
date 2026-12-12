@@ -27,7 +27,11 @@ export async function SiteHeader() {
                   Dashboard
                 </Link>
               </Button>
-              <span className="flex items-center gap-2 text-sm">
+              <Link
+                href="/account"
+                aria-label="Account settings"
+                className="flex items-center gap-2 rounded-md text-sm transition-colors hover:text-primary"
+              >
                 <span
                   aria-hidden
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground"
@@ -40,7 +44,7 @@ export async function SiteHeader() {
                 >
                   {user.name}
                 </span>
-              </span>
+              </Link>
               <LogoutButton />
             </>
           ) : (
