@@ -68,18 +68,18 @@ export default async function MarketingLayout({
               </>
             ) : (
               <>
-                <Link
-                  href="/login"
+                <a
+                  href={GITHUB_URL}
                   className="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:text-foreground"
                 >
                   Sign in
-                </Link>
-                <Link
-                  href="/register"
+                </a>
+                <a
+                  href={GITHUB_URL}
                   className="rounded-md bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
                 >
                   Get started
-                </Link>
+                </a>
               </>
             )}
           </div>
@@ -146,14 +146,14 @@ export default async function MarketingLayout({
                 ) : (
                   <>
                     <li>
-                      <Link href="/login" className="transition-colors hover:text-foreground">
+                      <a href={GITHUB_URL} className="transition-colors hover:text-foreground">
                         Sign in
-                      </Link>
+                      </a>
                     </li>
                     <li>
-                      <Link href="/register" className="transition-colors hover:text-foreground">
+                      <a href={GITHUB_URL} className="transition-colors hover:text-foreground">
                         Get started
-                      </Link>
+                      </a>
                     </li>
                   </>
                 )}

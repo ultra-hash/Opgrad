@@ -9,13 +9,15 @@ import {
   type CSSProperties,
 } from "react";
 import {
-  ArrowRightIcon,
   CheckIcon,
+  ArrowRightIcon,
   PauseIcon,
   PlayIcon,
   RocketLaunchIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
+
+const GITHUB_URL = "https://github.com/ultra-hash/Opgrad";
 
 /**
  * Opgrad motion-graph intro — outcome-oriented product story.
@@ -884,7 +886,7 @@ function SceneCta({ onReplay }: { onReplay: () => void }) {
       </div>
       <div className="reveal flex flex-col items-center gap-3 sm:flex-row" style={reveal(4)}>
         <Link
-          href="/register"
+          href={GITHUB_URL}
           className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98]"
           style={{ animation: "mi-glow 2.4s ease-in-out 800ms infinite" }}
         >
