@@ -16,8 +16,9 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
 import { GitHubIcon } from "@/components/github-icon";
+import { MotionIntro } from "@/components/motion-intro";
 
-const GITHUB_URL = "https://github.com/opgrad/opgrad";
+const GITHUB_URL = "https://github.com/ultra-hash/Opgrad";
 
 /** Minimal structural type for a Phosphor icon component. */
 type IconComponent = ComponentType<{
@@ -44,13 +45,6 @@ const STACK = [
 
 // ─── Shared mockup primitives (pure CSS, no screenshots, no client JS) ──────
 
-function MockAvatar({ initials }: { initials: string }) {
-  return (
-    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[9px] font-medium text-muted-foreground">
-      {initials}
-    </span>
-  );
-}
 
 function Panel({
   label,
@@ -89,191 +83,6 @@ function StatusPill({ status }: { status: string }) {
     >
       {status}
     </span>
-  );
-}
-
-// ─── Hero board mockup ───────────────────────────────────────────────────────
-
-function MockCard({
-  id,
-  title,
-  priority,
-  initials,
-}: {
-  id: string;
-  title: string;
-  priority: "High" | "Medium" | "Low";
-  initials: string;
-}) {
-  // Monochrome priority — emphasis by ink weight, not hue
-  const priorityColor =
-    priority === "High"
-      ? "bg-foreground"
-      : priority === "Medium"
-        ? "bg-muted-foreground"
-        : "bg-border";
-  return (
-    <div className="rounded-md border border-border bg-background p-3">
-      <div className="flex items-center justify-between">
-        <span className="font-mono text-[10px] text-muted-foreground">{id}</span>
-        <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-          <span className={`h-1.5 w-1.5 rounded-full ${priorityColor}`} />
-          {priority}
-        </span>
-      </div>
-      <p className="mt-1.5 text-xs leading-snug text-foreground">{title}</p>
-      <div className="mt-2.5 flex items-center justify-between">
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] text-muted-foreground">
-          Story
-        </span>
-        <MockAvatar initials={initials} />
-      </div>
-    </div>
-  );
-}
-
-function MockColumn({
-  name,
-  dotClass,
-  count,
-  children,
-}: {
-  name: string;
-  dotClass: string;
-  count: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card p-2.5">
-      <div className="mb-2.5 flex items-center gap-2 px-1">
-        <span className={`h-2 w-2 rounded-full ${dotClass}`} />
-        <span className="text-[11px] font-medium text-foreground">{name}</span>
-        <span className="ml-auto text-[10px] text-muted-foreground">{count}</span>
-      </div>
-      <div className="space-y-2">{children}</div>
-    </div>
-  );
-}
-
-function BoardMockup() {
-  return (
-    <div className="relative mx-auto mt-14 max-w-5xl">
-      <div className="reveal overflow-hidden rounded-xl border border-border bg-background shadow-[0_16px_48px_rgba(0,0,0,0.6)]" style={reveal(2)}>
-        {/* Browser chrome */}
-        <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
-          <span className="flex gap-1.5" aria-hidden>
-            <span className="h-2.5 w-2.5 rounded-full bg-border" />
-            <span className="h-2.5 w-2.5 rounded-full bg-border" />
-            <span className="h-2.5 w-2.5 rounded-full bg-border" />
-          </span>
-          <span className="mx-auto rounded-md bg-muted px-4 py-1 font-mono text-[11px] text-muted-foreground">
-            opgrad.dev/project/DEMO/board
-          </span>
-          <span className="w-10" aria-hidden />
-        </div>
-
-        {/* App window */}
-        <div className="flex text-left" aria-hidden>
-          {/* Sidebar */}
-          <aside className="hidden w-52 shrink-0 border-r border-border bg-card p-4 sm:block">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded bg-foreground text-[11px] font-semibold text-background">
-                O
-              </span>
-              <div>
-                <p className="text-[11px] font-medium text-foreground">
-                  Opgrad Demo
-                </p>
-                <p className="font-mono text-[9px] text-muted-foreground">DEMO</p>
-              </div>
-            </div>
-            <nav className="mt-5 space-y-0.5 text-[11px]">
-              {["Backlog", "Board", "Sprint 12", "Releases", "Repositories"].map(
-                (item) => (
-                  <p
-                    key={item}
-                    className={`rounded px-2 py-1.5 ${
-                      item === "Board"
-                        ? "bg-muted font-medium text-foreground"
-                        : "text-muted-foreground"
-                    }`}
-                  >
-                    {item}
-                  </p>
-                ),
-              )}
-            </nav>
-            <p className="mt-6 px-2 text-[9px] font-medium uppercase tracking-wider text-muted-foreground">
-              Sprint 12
-            </p>
-            <div className="mt-2 px-2">
-              <div className="h-1.5 rounded-full bg-muted">
-                <div className="h-1.5 w-2/3 rounded-full bg-foreground" />
-              </div>
-              <p className="mt-1.5 text-[9px] text-muted-foreground">8 of 12 issues done</p>
-            </div>
-          </aside>
-
-          {/* Board */}
-          <main className="min-w-0 flex-1 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-medium text-foreground">
-                Sprint 12 · Board
-              </p>
-              <span className="flex -space-x-1.5">
-                <MockAvatar initials="AL" />
-                <MockAvatar initials="MK" />
-                <MockAvatar initials="SR" />
-              </span>
-            </div>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <MockColumn name="To Do" dotClass="bg-muted-foreground" count={4}>
-                <MockCard
-                  id="DEMO-18"
-                  title="Dark mode for release notes"
-                  priority="Medium"
-                  initials="MK"
-                />
-                <MockCard
-                  id="DEMO-21"
-                  title="Rate-limit auth endpoints"
-                  priority="High"
-                  initials="SR"
-                />
-              </MockColumn>
-              <MockColumn name="In Progress" dotClass="bg-warning" count={3}>
-                <MockCard
-                  id="DEMO-14"
-                  title="Kanban drag-and-drop"
-                  priority="High"
-                  initials="AL"
-                />
-                <MockCard
-                  id="DEMO-15"
-                  title="Sprint burndown chart"
-                  priority="Medium"
-                  initials="MK"
-                />
-              </MockColumn>
-              <MockColumn name="Done" dotClass="bg-success" count={5}>
-                <MockCard
-                  id="DEMO-9"
-                  title="Issue sub-tasks"
-                  priority="Low"
-                  initials="SR"
-                />
-                <MockCard
-                  id="DEMO-11"
-                  title="Repository links"
-                  priority="Medium"
-                  initials="AL"
-                />
-              </MockColumn>
-            </div>
-          </main>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -538,7 +347,7 @@ export default function LandingPage() {
 
             <div className="reveal mt-8 flex flex-col items-start justify-center gap-3 sm:flex-row" style={reveal(3)}>
               <Link
-                href="/register"
+                href={GITHUB_URL}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98] sm:w-auto"
               >
                 Get started — it&apos;s free
@@ -552,13 +361,13 @@ export default function LandingPage() {
                 View on GitHub
               </Link>
             </div>
-
-            <p className="reveal mt-5 font-mono text-xs text-muted-foreground" style={reveal(4)}>
-              docker-ready · postgresql + prisma · no credit card required
-            </p>
           </div>
 
-          <BoardMockup />
+          {/* Hero visual: the intro motion graphic, playing
+              seamlessly on the page � the story itself is the proof */}
+          <div className="reveal mx-auto mt-10 max-w-5xl" style={reveal(2)}>
+            <MotionIntro cinematic />
+          </div>
         </div>
       </section>
 
@@ -582,8 +391,12 @@ export default function LandingPage() {
       </section>
 
       {/* ─── Features: alternating rows + compact grid ─────────────────── */}
-      <section id="features" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+      <section id="features" className="relative scroll-mt-20 overflow-hidden">
+        <div
+          aria-hidden
+          className="section-grid pointer-events-none absolute inset-0"
+        />
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="max-w-2xl">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground">
               Features
@@ -741,9 +554,13 @@ export default function LandingPage() {
       {/* ─── Open source ───────────────────────────────────────────────── */}
       <section
         id="open-source"
-        className="scroll-mt-20 border-t border-border"
+        className="relative scroll-mt-20 overflow-hidden border-t border-border"
       >
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+        <div
+          aria-hidden
+          className="section-grid pointer-events-none absolute inset-0"
+        />
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-balance font-serif text-3xl font-medium tracking-[-0.02em] text-foreground sm:text-4xl">
               Open source from day one
@@ -803,15 +620,15 @@ export default function LandingPage() {
               Star on GitHub
             </Link>
             <Link
-              href="/register"
+              href={GITHUB_URL}
               className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-muted-foreground/40 hover:bg-muted sm:w-auto"
             >
               Try the live demo
               <ArrowRightIcon className="h-4 w-4" aria-hidden />
             </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
       {/* ─── Final CTA: repeat the hero promise ────────────────────────── */}
       <section className="border-t border-border bg-card">
@@ -823,7 +640,7 @@ export default function LandingPage() {
             Set up in minutes. Invite your team. Delete the other six tabs.
           </p>
           <Link
-            href="/register"
+            href={GITHUB_URL}
             className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98]"
           >
             Create your workspace

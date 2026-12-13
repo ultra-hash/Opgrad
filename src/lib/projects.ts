@@ -82,17 +82,6 @@ export function visibleProjectFilter(
   };
 }
 
-/** Ids of all projects `user` may view — handy for filtering child rows. */
-export async function visibleProjectIds(
-  user: { id: string; role: string } | null
-): Promise<string[]> {
-  const projects = await prisma.project.findMany({
-    where: visibleProjectFilter(user),
-    select: { id: true },
-  });
-  return projects.map((p) => p.id);
-}
-
 /**
  * Users who may be assigned issues in a project: members of the project's
  * default group plus the project lead. Used to populate assignee pickers.
