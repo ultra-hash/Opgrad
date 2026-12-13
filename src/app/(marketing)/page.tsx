@@ -11,7 +11,6 @@ import {
   GitPullRequestIcon,
   LightningIcon,
   ListBulletsIcon,
-  PlayIcon,
   PlusIcon,
   ShieldCheckIcon,
   UsersIcon,
@@ -348,7 +347,7 @@ export default function LandingPage() {
 
             <div className="reveal mt-8 flex flex-col items-start justify-center gap-3 sm:flex-row" style={reveal(3)}>
               <Link
-                href="/register"
+                href={GITHUB_URL}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98] sm:w-auto"
               >
                 Get started — it&apos;s free
@@ -360,20 +359,6 @@ export default function LandingPage() {
               >
                 <GitHubIcon className="h-4 w-4" />
                 View on GitHub
-              </Link>
-            </div>
-
-            <p className="reveal mt-5 font-mono text-xs text-muted-foreground" style={reveal(4)}>
-              docker-ready · postgresql + prisma · no credit card required
-            </p>
-
-            <div className="reveal mt-3" style={reveal(5)}>
-              <Link
-                href="/intro"
-                className="inline-flex items-center gap-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-              >
-                <PlayIcon className="h-3.5 w-3.5" weight="fill" aria-hidden />
-                Watch the 40-second intro
               </Link>
             </div>
           </div>
@@ -635,15 +620,15 @@ export default function LandingPage() {
               Star on GitHub
             </Link>
             <Link
-              href="/register"
+              href={GITHUB_URL}
               className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-muted-foreground/40 hover:bg-muted sm:w-auto"
             >
               Try the live demo
               <ArrowRightIcon className="h-4 w-4" aria-hidden />
             </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
       {/* ─── Final CTA: repeat the hero promise ────────────────────────── */}
       <section className="border-t border-border bg-card">
@@ -655,7 +640,7 @@ export default function LandingPage() {
             Set up in minutes. Invite your team. Delete the other six tabs.
           </p>
           <Link
-            href="/register"
+            href={GITHUB_URL}
             className="mt-8 inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] hover:bg-primary-hover active:scale-[0.98]"
           >
             Create your workspace
