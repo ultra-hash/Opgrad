@@ -89,7 +89,7 @@ export default async function MarketingLayout({
       {children}
 
       {/* ─── Footer ─────────────────────────────────────────────────── */}
-      <footer className="border-t border-border bg-card">
+      <footer className="border-t border-border bg-footer">
         <div className="mx-auto max-w-6xl px-4 pb-8 pt-12 sm:px-6">
           <div className="grid gap-10 sm:grid-cols-[1.5fr_1fr_1fr]">
             <div>

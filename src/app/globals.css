@@ -11,6 +11,7 @@
 :root {
   --radius: 0.5rem;
   --background: 224 14% 5%; /* #0B0D12 — cool near-black */
+  --footer: 224 14% 3%; /* #07080B — sunken footer, one level below background */
   --foreground: 220 14% 96%; /* #F4F5F7 */
   --card: 222 12% 8%; /* #121419 — raised surface */
   --card-foreground: 220 14% 96%;
@@ -34,6 +35,7 @@
 
 @theme inline {
   --color-background: hsl(var(--background));
+  --color-footer: hsl(var(--footer));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
@@ -121,6 +123,290 @@
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     animation: none;
+  }
+}
+
+/* Motion-graph intro (/intro) — see docs/motion-intro/CHOREOGRAPHY.md.
+   Easing tokens double as physics models: expo-out = decelerating arrival,
+   spring = overshoot landing, momentum = mass in motion. */
+.mi {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-momentum: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Camera settle for every scene entrance */
+@keyframes mi-scene-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mi-drift {
+  from {
+    opacity: 0;
+    transform: translate(var(--fx, 0), var(--fy, 0)) rotate(var(--fr, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(var(--fr, 0deg));
+  }
+}
+
+@keyframes mi-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mi-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Impact ring — visual "thud" marking a landing; expands and fades */
+@keyframes mi-ring-out {
+  /* 0% invisible so a delayed ring (Scene 1 reveal) shows no ghost
+     circle before its delay elapses under `both` fill. */
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  10% {
+    opacity: 0.7;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* Scene 1 drop-in: chips fall from above with gravity acceleration, then
+   land with an impact — squash on contact, spring rebound, settle.
+   --fr keeps the cat-whisker tilt through the whole fall. */
+@keyframes mi-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-180px) rotate(var(--fr, 0deg));
+    animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.4); /* gravity */
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) scaleY(0.86) rotate(var(--fr, 0deg)); /* squash */
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); /* rebound */
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-5px) scaleY(1.05) rotate(var(--fr, 0deg));
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1) rotate(var(--fr, 0deg));
+  }
+}
+
+/* Board list physics — a card rising into a slot the hero just vacated
+   (fade up from below) */
+@keyframes mi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Board list physics — an existing card sliding down (by one hero slot:
+   72px card + 8px gap) to make room for an arriving card */
+@keyframes mi-slide-down {
+  from {
+    transform: translateY(-80px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Focus anchor riding an SVG path (burndown trace dot) */
+@keyframes mi-trace {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* Sequential emphasis: border pulses violet once as a stat lands */
+@keyframes mi-border-pulse {
+  0% {
+    border-color: hsl(var(--border));
+  }
+  25% {
+    border-color: hsl(249 89% 71% / 0.55);
+  }
+  100% {
+    border-color: hsl(var(--border));
+  }
+}
+
+/* CTA breath — the only infinite motion in the terminal scene */
+@keyframes mi-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 hsl(249 89% 71% / 0);
+  }
+  50% {
+    box-shadow: 0 8px 32px 0 hsl(249 89% 71% / 0.45);
+  }
+}
+
+/* Scatter fragments recede after the mark lands (spotlight rule) */
+@keyframes mi-chips-dim {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+/* Stage backdrop — faint grid + violet vignette; ambient, never competes */
+.mi-backdrop {
+  background-image:
+    radial-gradient(
+      ellipse 90% 65% at 50% 30%,
+      hsl(249 89% 71% / 0.06),
+      transparent 70%
+    ),
+    linear-gradient(hsl(220 9% 17% / 0.3) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(220 9% 17% / 0.3) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+}
+
+/* Landing-page cinematic embed: dissolve the grid backdrop at the edges so
+   the intro blends into the page background instead of reading as an inset
+   panel. The mask fades the vignette + grid to nothing before the stage rim. */
+.mi-backdrop-blend {
+  -webkit-mask-image: radial-gradient(
+    ellipse 78% 72% at 50% 45%,
+    black 45%,
+    transparent 96%
+  );
+  mask-image: radial-gradient(
+    ellipse 78% 72% at 50% 45%,
+    black 45%,
+    transparent 96%
+  );
+}
+
+/* Landing bands: the same 44px grid + violet vignette as the intro backdrop,
+   reused on flat page sections so product media and CTAs sit on texture
+   instead of bare background. The vertical mask fades each band top and
+   bottom into the page background — atmosphere, not a tiled panel. */
+.section-grid {
+  background-image:
+    radial-gradient(
+      ellipse 90% 65% at 50% 30%,
+      hsl(249 89% 71% / 0.06),
+      transparent 70%
+    ),
+    linear-gradient(hsl(220 9% 17% / 0.3) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(220 9% 17% / 0.3) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 14%,
+    black 86%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 14%,
+    black 86%,
+    transparent
+  );
+}
+
+@keyframes mi-grow-bar {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mi-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--w, 100%);
+  }
+}
+
+@keyframes mi-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Active timeline segment — gentle pulse instead of a desync-prone fill */
+@keyframes mi-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.mi-segment-active {
+  animation: mi-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi *,
+  .mi-segment-active {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
