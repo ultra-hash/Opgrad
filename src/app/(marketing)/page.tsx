@@ -406,8 +406,12 @@ export default function LandingPage() {
       </section>
 
       {/* ─── Features: alternating rows + compact grid ─────────────────── */}
-      <section id="features" className="scroll-mt-20">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+      <section id="features" className="relative scroll-mt-20 overflow-hidden">
+        <div
+          aria-hidden
+          className="section-grid pointer-events-none absolute inset-0"
+        />
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="max-w-2xl">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground">
               Features
@@ -565,9 +569,13 @@ export default function LandingPage() {
       {/* ─── Open source ───────────────────────────────────────────────── */}
       <section
         id="open-source"
-        className="scroll-mt-20 border-t border-border"
+        className="relative scroll-mt-20 overflow-hidden border-t border-border"
       >
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+        <div
+          aria-hidden
+          className="section-grid pointer-events-none absolute inset-0"
+        />
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-balance font-serif text-3xl font-medium tracking-[-0.02em] text-foreground sm:text-4xl">
               Open source from day one

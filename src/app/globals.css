@@ -11,6 +11,7 @@
 :root {
   --radius: 0.5rem;
   --background: 224 14% 5%; /* #0B0D12 — cool near-black */
+  --footer: 224 14% 3%; /* #07080B — sunken footer, one level below background */
   --foreground: 220 14% 96%; /* #F4F5F7 */
   --card: 222 12% 8%; /* #121419 — raised surface */
   --card-foreground: 220 14% 96%;
@@ -34,6 +35,7 @@
 
 @theme inline {
   --color-background: hsl(var(--background));
+  --color-footer: hsl(var(--footer));
   --color-foreground: hsl(var(--foreground));
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
@@ -322,6 +324,39 @@
     ellipse 78% 72% at 50% 45%,
     black 45%,
     transparent 96%
+  );
+}
+
+/* Landing bands: the same 44px grid + violet vignette as the intro backdrop,
+   reused on flat page sections so product media and CTAs sit on texture
+   instead of bare background. The vertical mask fades each band top and
+   bottom into the page background — atmosphere, not a tiled panel. */
+.section-grid {
+  background-image:
+    radial-gradient(
+      ellipse 90% 65% at 50% 30%,
+      hsl(249 89% 71% / 0.06),
+      transparent 70%
+    ),
+    linear-gradient(hsl(220 9% 17% / 0.3) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(220 9% 17% / 0.3) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 14%,
+    black 86%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 14%,
+    black 86%,
+    transparent
   );
 }
 
